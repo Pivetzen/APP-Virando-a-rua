@@ -279,6 +279,55 @@
         }
         .promo-continue-btn:hover { background: var(--primary-hover); }
 
+        /* BOTÕES DO MODAL ASSOCIADO */
+        .associate-cta-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 4px;
+        }
+        .btn-associate-primary {
+            flex: 1;
+            min-width: 160px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+            color: #ffffff;
+            text-decoration: none;
+            font-size: 0.84rem;
+            font-weight: 700;
+            padding: 10px 14px;
+            border-radius: 10px;
+            box-shadow: 0 3px 8px rgba(22, 163, 74, 0.25);
+        }
+        .btn-associate-secondary {
+            flex: 1;
+            min-width: 140px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            background: #f8fafc;
+            color: var(--primary);
+            border: 1.5px solid #cbd5e1;
+            text-decoration: none;
+            font-size: 0.84rem;
+            font-weight: 700;
+            padding: 10px 14px;
+            border-radius: 10px;
+        }
+        .associate-note {
+            background: #fff7ed;
+            border: 1px solid #fed7aa;
+            border-radius: 10px;
+            padding: 10px 12px;
+            font-size: 0.8rem;
+            color: #9a3412;
+            line-height: 1.45;
+        }
+
         .modal-header {
             padding: 14px 18px;
             border-bottom: 1px solid #e2e8f0;
@@ -625,10 +674,26 @@
                 <div class="modal-title"><i class="fa-solid fa-circle-question" style="color:var(--accent);"></i> O que significa ser ASSOCIADO?</div>
                 <button class="modal-close" onclick="fecharModalAssociado()"><i class="fa-solid fa-xmark"></i></button>
             </div>
-            <div class="modal-body">
-                <p id="associateHelpText" style="font-size:0.86rem;color:var(--text);line-height:1.55;">
-                    Em breve adicionaremos aqui a explicação oficial do que significa ser um negócio ASSOCIADO ao Virando a Rua • Parque Rio Branco.
+            <div class="modal-body" style="gap:12px;">
+                <p style="font-size:0.86rem;color:var(--text);line-height:1.55;">
+                    Ser um negócio <strong>ASSOCIADO</strong> significa fazer parte de um grupo seleto de empresas que contam com <strong>acompanhamento por consultoria</strong> para garantir a organização, a qualidade do atendimento e o bom funcionamento das suas atividades.
                 </p>
+                <p style="font-size:0.86rem;color:var(--text);line-height:1.55;">
+                    Os associados passam por <strong>avaliações rotineiras</strong> e, ao comprovarem excelência e consistência nos resultados, recebem um <strong>certificado personalizado</strong> que atesta o compromisso da empresa com um alto padrão de entrega.
+                </p>
+                <div class="associate-note">
+                    <i class="fa-solid fa-circle-info"></i> A associação envolve um investimento mensal/anual. Fale conosco pelo WhatsApp para conhecer as condições e os benefícios inclusos.
+                </div>
+                <div class="associate-cta-group">
+                    <a href="https://wa.me/5585987804628?text=Ol%C3%A1!%20Gostaria%20de%20me%20associar%20ao%20Virando%20a%20Rua%20(Parque%20Rio%20Branco)%20e%20saber%20os%20valores%20e%20como%20funciona%20a%20consultoria."
+                       target="_blank" rel="noopener noreferrer" class="btn-associate-primary">
+                        <i class="fa-brands fa-whatsapp"></i> Associe-se agora
+                    </a>
+                    <a href="https://consultoria.virandoarua.com.br/"
+                       target="_blank" rel="noopener noreferrer" class="btn-associate-secondary">
+                        <i class="fa-solid fa-arrow-up-right-from-square"></i> Saiba mais
+                    </a>
+                </div>
             </div>
         </div>
     </div>
@@ -1004,7 +1069,6 @@
     const CIDADE_RECEPTOR = 'FORTALEZA';
     const WHATSAPP_DEFAULT_MSG = 'Olá, te encontrei no *APP Virando a rua*, e gostaria de algumas informações';
     const BANNERS_STORAGE_KEY = 'virandoarua_banners_popup_v1';
-    const ASSOCIATE_EXPLANATION_TEXT = 'Em breve adicionaremos aqui a explicação oficial do que significa ser um negócio ASSOCIADO ao Virando a Rua • Parque Rio Branco.';
 
     let businesses = [];
     let approvedReviews = [];
@@ -1391,7 +1455,6 @@
 
     // --- MODAL ASSOCIADO ---
     function abrirModalAssociado() {
-        document.getElementById('associateHelpText').textContent = ASSOCIATE_EXPLANATION_TEXT;
         document.getElementById('associateHelpModal').classList.add('active');
     }
     function fecharModalAssociado() {
