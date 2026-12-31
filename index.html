@@ -631,11 +631,31 @@
 
                     <!-- ABA 3: CADASTRO E EDIÇÃO DE EMPRESAS -->
                     <div id="adminBusinessesTab" style="display:none;flex-direction:column;gap:12px;">
-                        <div class="admin-toolbar">
-                            <input type="text" id="adminBizSearch" class="search-input" style="flex:1;min-width:200px;" placeholder="Buscar empresa para editar..." oninput="renderAdminBusinessesList()">
-                            <button type="button" class="btn-admin-primary" onclick="abrirFormEmpresa(null)">
-                                <i class="fa-solid fa-plus"></i> Nova empresa
-                            </button>
+                        <div style="display:flex;flex-direction:column;gap:8px;">
+                            <div class="admin-toolbar">
+                                <input type="text" id="adminBizSearch" class="search-input" style="flex:1;min-width:200px;" placeholder="Buscar empresa para editar..." oninput="renderAdminBusinessesList()">
+                                <button type="button" class="btn-admin-primary" onclick="abrirFormEmpresa(null)">
+                                    <i class="fa-solid fa-plus"></i> Nova empresa
+                                </button>
+                            </div>
+
+                            <div class="admin-filters-grid">
+                                <select id="adminBizSort" class="filter-select" onchange="renderAdminBusinessesList()">
+                                    <option value="nome_asc">Ordenar: A → Z</option>
+                                    <option value="nome_desc">Ordenar: Z → A</option>
+                                    <option value="venc_asc">Vencimento: mais próximos</option>
+                                    <option value="venc_desc">Vencimento: mais distantes</option>
+                                </select>
+
+                                <select id="adminBizExpiryFilter" class="filter-select" onchange="toggleExpiryDaysInput(); renderAdminBusinessesList();">
+                                    <option value="todos">Vencimentos: todos</option>
+                                    <option value="em_dias">Vencem em ## dias</option>
+                                    <option value="vencidos">Apenas vencidos</option>
+                                    <option value="sem_data">Sem data</option>
+                                </select>
+
+                                <input type="number" id="adminBizExpiryDays" class="admin-input" min="0" max="3650" placeholder="Qtd. dias (ex.: 7)" style="display:none;" oninput="renderAdminBusinessesList()">
+                            </div>
                         </div>
 
                         <div id="adminBizFormCard" style="display:none;background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:12px;flex-direction:column;gap:8px;">
@@ -649,9 +669,8 @@
                             <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
                                 <input type="text" id="bizCategoria" class="admin-input" placeholder="Categoria (ex.: Educação)">
                                 <select id="bizLocal" class="filter-select">
-                                    <option value="">Local / Região</option>
+                                    <option value="">Local / Região (em branco)</option>
                                     <option value="ASSOCIADO">ASSOCIADO</option>
-                                    <option value="DO PRÉDIO">DO PRÉDIO</option>
                                 </select>
                             </div>
                             <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
@@ -1095,6 +1114,25 @@
     }
 
     // --- CRUD DE EMPRESAS (ADMIN) ---
+    function toggleExpiryDaysInput() {
+        const mode = document.getElementById('adminBizExpiryFilter')?.value;
+        const input = document.getElementById('adminBizExpiryDays');
+        if (!input) return;
+        const show = mode === 'em_dias';
+        input.style.display = show ? 'block' : 'none';
+        if (show && input.value === '') input.value = '7';
+    }
+
+    function getDaysUntilExpiry(vencIso) {
+        if (!vencIso) return null;
+        const [y, m, d] = String(vencIso).split('-').map(Number);
+        if (!y || !m || !d) return null;
+        const now = new Date();
+        const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+        const targetUtc = Date.UTC(y, m - 1, d);
+        return Math.round((targetUtc - todayUtc) / 86400000);
+    }
+
     async function carregarEmpresasAdmin() {
         const { data, error } = await sb
             .from('negocios')
@@ -1110,20 +1148,65 @@
 
     function renderAdminBusinessesList() {
         const term = (document.getElementById('adminBizSearch')?.value || '').toLowerCase().trim();
-        const hoje = new Date().toISOString().slice(0, 10);
-        const list = adminAllBusinesses.filter(b =>
-            !term || [b.nome, b.categoria, b.endereco].some(v => String(v || '').toLowerCase().includes(term))
-        );
+        const sortBy = document.getElementById('adminBizSort')?.value || 'nome_asc';
+        const expiryMode = document.getElementById('adminBizExpiryFilter')?.value || 'todos';
+        const daysRaw = document.getElementById('adminBizExpiryDays')?.value;
+        const daysLimit = daysRaw === '' || daysRaw === undefined ? null : Math.max(0, Number(daysRaw));
+
+        let list = adminAllBusinesses.filter(b => {
+            const matchesTerm = !term || [b.nome, b.categoria, b.endereco].some(v =>
+                String(v || '').toLowerCase().includes(term)
+            );
+            if (!matchesTerm) return false;
+
+            const diff = getDaysUntilExpiry(b.vencimento);
+            if (expiryMode === 'vencidos') return diff !== null && diff < 0;
+            if (expiryMode === 'sem_data') return diff === null;
+            if (expiryMode === 'em_dias') {
+                if (diff === null || daysLimit === null || Number.isNaN(daysLimit)) return false;
+                return diff >= 0 && diff <= daysLimit;
+            }
+            return true;
+        });
+
+        list = [...list].sort((a, b) => {
+            if (sortBy === 'nome_desc') return String(b.nome || '').localeCompare(String(a.nome || ''), 'pt-BR');
+            if (sortBy === 'venc_asc' || sortBy === 'venc_desc') {
+                const da = a.vencimento ? String(a.vencimento) : (sortBy === 'venc_asc' ? '9999-12-31' : '0000-01-01');
+                const db = b.vencimento ? String(b.vencimento) : (sortBy === 'venc_asc' ? '9999-12-31' : '0000-01-01');
+                const cmp = da.localeCompare(db);
+                return sortBy === 'venc_asc' ? cmp : -cmp;
+            }
+            return String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-BR');
+        });
 
         const el = document.getElementById('adminBusinessesList');
         if (!list.length) {
-            el.innerHTML = '<div style="text-align:center;color:var(--text-light);padding:14px;">Nenhuma empresa encontrada.</div>';
+            el.innerHTML = '<div style="text-align:center;color:var(--text-light);padding:14px;">Nenhuma empresa encontrada com esse filtro.</div>';
             return;
         }
 
         el.innerHTML = list.map(b => {
             const venc = b.vencimento || '';
-            const vencido = venc && venc < hoje;
+            const diff = getDaysUntilExpiry(venc);
+            let badgeStyle = '';
+            let badgeText = venc ? `Ativo: ${venc}` : 'Sem data';
+
+            if (diff !== null) {
+                if (diff < 0) {
+                    badgeStyle = 'background:#fef2f2;color:#dc2626;border-color:#fecaca;';
+                    badgeText = `Vencido há ${Math.abs(diff)}d (${venc})`;
+                } else if (diff === 0) {
+                    badgeStyle = 'background:#fff7ed;color:#c2410c;border-color:#fdba74;';
+                    badgeText = `Vence hoje (${venc})`;
+                } else if (diff <= 7) {
+                    badgeStyle = 'background:#fff7ed;color:#c2410c;border-color:#fdba74;';
+                    badgeText = `Vence em ${diff}d (${venc})`;
+                }
+            }
+
+            const localLabel = String(b.local || '').trim().toUpperCase() === 'ASSOCIADO' ? 'ASSOCIADO' : 'Sem local';
+
             return `
                 <div class="review-item">
                     <div class="review-header">
@@ -1131,12 +1214,10 @@
                             <strong>${escapeHtml(b.nome)}</strong>
                             <span style="font-size:0.72rem;color:var(--text-light);"> • ${escapeHtml(b.categoria || 'Geral')}</span>
                         </div>
-                        <span class="admin-metric-badge" style="${vencido ? 'background:#fef2f2;color:#dc2626;border-color:#fecaca;' : ''}">
-                            ${vencido ? 'Vencido' : 'Ativo'}: ${escapeHtml(venc || 'Sem data')}
-                        </span>
+                        <span class="admin-metric-badge" style="${badgeStyle}">${escapeHtml(badgeText)}</span>
                     </div>
                     <div style="font-size:0.74rem;color:#475569;">
-                        Plano: <strong>${escapeHtml(b.tipo_plano || 'PADRAO')}</strong> • ${escapeHtml(b.endereco || 'Sem endereço')}
+                        Plano: <strong>${escapeHtml(b.tipo_plano || 'PADRAO')}</strong> • ${escapeHtml(localLabel)} • ${escapeHtml(b.endereco || 'Sem endereço')}
                     </div>
                     <div style="display:flex;gap:8px;justify-content:flex-end;">
                         <button type="button" class="btn-admin-secondary" onclick="abrirFormEmpresa(${b.id})">
@@ -1183,7 +1264,8 @@
         document.getElementById('bizEditId').value = b.id;
         document.getElementById('bizNome').value = b.nome || '';
         document.getElementById('bizCategoria').value = b.categoria || '';
-        document.getElementById('bizLocal').value = b.local || '';
+        const localNorm = String(b.local || '').trim().toUpperCase();
+        document.getElementById('bizLocal').value = localNorm === 'ASSOCIADO' ? 'ASSOCIADO' : '';
         document.getElementById('bizTelefone').value = b.telefone || '';
         document.getElementById('bizInstagram').value = b.instagram || '';
         document.getElementById('bizSite').value = b.site || '';
