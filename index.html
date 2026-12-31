@@ -308,6 +308,33 @@
         }
         .admin-textarea { min-height: 84px; resize: vertical; }
 
+        .phone-row-admin {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .whatsapp-check-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: #15803d;
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            border-radius: 10px;
+            padding: 9px 11px;
+            white-space: nowrap;
+            cursor: pointer;
+            user-select: none;
+        }
+        .whatsapp-check-label input {
+            accent-color: #16a34a;
+            width: 15px;
+            height: 15px;
+            cursor: pointer;
+        }
+
         .admin-panel { display: none; flex-direction: column; gap: 14px; }
         .admin-filters-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px; }
         .admin-filters-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
@@ -394,7 +421,9 @@
         .tag-building { background-color: var(--tag-bg); color: var(--tag-text); font-size: 0.6rem; font-weight: 700; padding: 1px 5px; border-radius: 4px; }
         .card-title { font-size: 0.95rem; font-weight: 700; margin-bottom: 4px; }
         .card-description { font-size: 0.75rem; color: var(--text-light); margin-bottom: 8px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-        .card-info { font-size: 0.72rem; margin-bottom: 6px; border-top: 1px solid rgba(0,0,0,0.05); padding-top: 6px; }
+        .card-info { font-size: 0.72rem; margin-bottom: 6px; border-top: 1px solid rgba(0,0,0,0.05); padding-top: 6px; display: flex; flex-direction: column; gap: 3px; }
+        .phone-line { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+        .wa-inline-icon { color: #25d366; font-size: 0.85rem; line-height: 1; }
         .card-actions { display: flex; flex-direction: column; gap: 6px; padding: 0 10px 10px 10px; }
         .social-actions { display: flex; gap: 4px; width: 100%; }
         .btn { padding: 6px 8px; border-radius: 6px; border: none; font-size: 0.75rem; font-weight: 600; cursor: pointer; text-align: center; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
@@ -673,10 +702,14 @@
                                     <option value="ASSOCIADO">ASSOCIADO</option>
                                 </select>
                             </div>
-                            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-                                <input type="text" id="bizTelefone" class="admin-input" placeholder="Telefone (ex.: 5585999999999)">
-                                <input type="text" id="bizInstagram" class="admin-input" placeholder="Instagram (sem @ ou URL)">
+                            <div class="phone-row-admin">
+                                <input type="text" id="bizTelefone" class="admin-input" placeholder="DDD + Telefone (ex.: 85981414628)">
+                                <label class="whatsapp-check-label" title="Marque se este contato possui WhatsApp">
+                                    <input type="checkbox" id="bizIsWhatsapp" checked>
+                                    <i class="fa-brands fa-whatsapp"></i> WhatsApp
+                                </label>
                             </div>
+                            <input type="text" id="bizInstagram" class="admin-input" placeholder="Instagram (sem @ ou URL)">
                             <input type="text" id="bizSite" class="admin-input" placeholder="Site (opcional)">
                             <input type="text" id="bizEndereco" class="admin-input" placeholder="Endereço">
                             <textarea id="bizDescricao" class="admin-textarea" placeholder="Descrição do negócio"></textarea>
@@ -796,6 +829,7 @@
     const CHAVE_PIX_RECEPTOR = 'matheuzzu@hotmail.com';
     const NOME_RECEPTOR = 'MATHEUS ARRUDA MAIA';
     const CIDADE_RECEPTOR = 'FORTALEZA';
+    const WHATSAPP_DEFAULT_MSG = 'Olá, te encontrei no *APP Virando a rua*, e gostaria de algumas informações';
 
     let businesses = [];
     let approvedReviews = [];
@@ -803,6 +837,7 @@
     let adminAllBusinesses = [];
     let randomFeaturedBusiness = null;
     let scopeMode = 'all';
+    let supportsWhatsappColumn = true;
 
     let rateTargetBiz = null;
     let selectedRating = 5;
@@ -827,13 +862,29 @@
     }
     function formatClickWord(n) { return n === 1 ? 'clique' : 'cliques'; }
 
+    function normalizeNationalPhoneDigits(phone) {
+        let digits = String(phone || '').replace(/\D/g, '');
+        if (!digits) return '';
+        if (digits.startsWith('55') && digits.length >= 12) digits = digits.slice(2);
+        if (digits.length > 11) digits = digits.slice(0, 11);
+        return digits;
+    }
+
     function formatPhone(phone) {
-        if (!phone) return 'Não informado';
-        const digits = String(phone).replace(/\D/g, '');
-        if (digits.length === 13) return `+${digits.slice(0,2)} (${digits.slice(2,4)}) ${digits.slice(4,9)}-${digits.slice(9)}`;
-        if (digits.length === 12) return `+${digits.slice(0,2)} (${digits.slice(2,4)}) ${digits.slice(4,8)}-${digits.slice(8)}`;
+        const digits = normalizeNationalPhoneDigits(phone);
+        if (!digits) return 'Não informado';
+        if (digits.length === 11) return `(${digits.slice(0,2)}) ${digits.slice(2,7)}-${digits.slice(7)}`;
+        if (digits.length === 10) return `(${digits.slice(0,2)}) ${digits.slice(2,6)}-${digits.slice(6)}`;
         return phone;
     }
+
+    function buildWhatsappUrl(phone) {
+        const digits = normalizeNationalPhoneDigits(phone);
+        if (!digits) return '';
+        const fullNumber = `55${digits}`;
+        return `https://wa.me/${fullNumber}?text=${encodeURIComponent(WHATSAPP_DEFAULT_MSG)}`;
+    }
+
     function formatInstagramUrl(insta) {
         if (!insta) return '';
         const clean = String(insta).trim();
@@ -904,6 +955,7 @@
             Nome: row.nome || '',
             Categoria: row.categoria || '',
             Telefone: row.telefone || '',
+            IsWhatsapp: row.is_whatsapp === undefined || row.is_whatsapp === null ? true : Boolean(row.is_whatsapp),
             Instagram: row.instagram || '',
             Site: row.site || '',
             Endereco: row.endereco || '',
@@ -1225,6 +1277,7 @@
             }
 
             const localLabel = String(b.local || '').trim().toUpperCase() === 'ASSOCIADO' ? 'ASSOCIADO' : 'Sem local';
+            const isWa = b.is_whatsapp === undefined || b.is_whatsapp === null ? true : Boolean(b.is_whatsapp);
 
             return `
                 <div class="review-item">
@@ -1236,7 +1289,7 @@
                         <span class="admin-metric-badge" style="${badgeStyle}">${escapeHtml(badgeText)}</span>
                     </div>
                     <div style="font-size:0.74rem;color:#475569;">
-                        Plano: <strong>${escapeHtml(b.tipo_plano || 'PADRAO')}</strong> • ${escapeHtml(localLabel)} • ${escapeHtml(b.endereco || 'Sem endereço')}
+                        Plano: <strong>${escapeHtml(b.tipo_plano || 'PADRAO')}</strong> • ${escapeHtml(localLabel)} • ${escapeHtml(formatPhone(b.telefone))}${isWa ? ' <i class="fa-brands fa-whatsapp" style="color:#16a34a;"></i>' : ''}
                     </div>
                     <div style="display:flex;gap:8px;justify-content:flex-end;">
                         <button type="button" class="btn-admin-secondary" onclick="abrirFormEmpresa(${b.id})">
@@ -1262,6 +1315,7 @@
             document.getElementById('bizCategoria').value = '';
             document.getElementById('bizLocal').value = '';
             document.getElementById('bizTelefone').value = '';
+            document.getElementById('bizIsWhatsapp').checked = true;
             document.getElementById('bizInstagram').value = '';
             document.getElementById('bizSite').value = '';
             document.getElementById('bizEndereco').value = '';
@@ -1285,7 +1339,8 @@
         document.getElementById('bizCategoria').value = b.categoria || '';
         const localNorm = String(b.local || '').trim().toUpperCase();
         document.getElementById('bizLocal').value = localNorm === 'ASSOCIADO' ? 'ASSOCIADO' : '';
-        document.getElementById('bizTelefone').value = b.telefone || '';
+        document.getElementById('bizTelefone').value = normalizeNationalPhoneDigits(b.telefone);
+        document.getElementById('bizIsWhatsapp').checked = b.is_whatsapp === undefined || b.is_whatsapp === null ? true : Boolean(b.is_whatsapp);
         document.getElementById('bizInstagram').value = b.instagram || '';
         document.getElementById('bizSite').value = b.site || '';
         document.getElementById('bizEndereco').value = b.endereco || '';
@@ -1309,11 +1364,14 @@
         if (!nome) return alert('Informe o nome da empresa.');
         if (!vencimento) return alert('Informe a data de vencimento.');
 
+        const phoneDigits = normalizeNationalPhoneDigits(document.getElementById('bizTelefone').value);
+        const isWhatsapp = document.getElementById('bizIsWhatsapp').checked;
+
         const payload = {
             nome,
             categoria: document.getElementById('bizCategoria').value.trim() || null,
             local: document.getElementById('bizLocal').value || null,
-            telefone: document.getElementById('bizTelefone').value.replace(/\D/g, '') || null,
+            telefone: phoneDigits ? `55${phoneDigits}` : null,
             instagram: document.getElementById('bizInstagram').value.trim() || null,
             site: document.getElementById('bizSite').value.trim() || null,
             endereco: document.getElementById('bizEndereco').value.trim() || null,
@@ -1324,14 +1382,28 @@
             imagem: normalizeDriveImageUrl(document.getElementById('bizImagem').value) || null
         };
 
+        if (supportsWhatsappColumn) {
+            payload.is_whatsapp = isWhatsapp;
+        }
+
         const btn = document.getElementById('btnSalvarEmpresa');
         btn.disabled = true;
 
-        const query = id
+        let query = id
             ? sb.from('negocios').update(payload).eq('id', Number(id))
             : sb.from('negocios').insert(payload);
 
-        const { error } = await query;
+        let { error } = await query;
+
+        if (error && supportsWhatsappColumn && String(error.message || '').toLowerCase().includes('is_whatsapp')) {
+            supportsWhatsappColumn = false;
+            delete payload.is_whatsapp;
+            query = id
+                ? sb.from('negocios').update(payload).eq('id', Number(id))
+                : sb.from('negocios').insert(payload);
+            ({ error } = await query);
+        }
+
         btn.disabled = false;
 
         if (error) {
@@ -1472,14 +1544,18 @@
             </div>
         `;
     }
+    function renderPhoneLineHtml(biz) {
+        const waBadge = biz.IsWhatsapp ? ' <i class="fa-brands fa-whatsapp wa-inline-icon" title="WhatsApp"></i>' : '';
+        return `<p class="phone-line">📞 ${escapeHtml(formatPhone(biz.Telefone))}${waBadge}</p>`;
+    }
     function buildCardButtonsHtml(biz, origem) {
-        const phone = String(biz.Telefone || '').replace(/\D/g, '');
+        const waUrl = buildWhatsappUrl(biz.Telefone);
         const insta = formatInstagramUrl(biz.Instagram);
         const site = formatWebsiteUrl(biz.Site);
         const share = getShareWhatsappUrl(biz);
         const safeName = escapeJsSingleQuote(biz.Nome);
         const social = [
-            phone ? `<a href="https://wa.me/${phone}" target="_blank" rel="noopener noreferrer" class="btn btn-contact" onclick="handleCardClickById(${biz.id},'${safeName}','whatsapp','${origem}')">Whats</a>` : '',
+            waUrl ? `<a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-contact" onclick="handleCardClickById(${biz.id},'${safeName}','whatsapp','${origem}')">Whats</a>` : '',
             insta ? `<a href="${escapeHtml(insta)}" target="_blank" rel="noopener noreferrer" class="btn btn-insta" onclick="handleCardClickById(${biz.id},'${safeName}','insta','${origem}')">Insta</a>` : '',
             site ? `<a href="${escapeHtml(site)}" target="_blank" rel="noopener noreferrer" class="btn btn-site" onclick="handleCardClickById(${biz.id},'${safeName}','site','${origem}')">Site</a>` : ''
         ].join('');
@@ -1506,7 +1582,7 @@
                     <div class="card-title">${escapeHtml(biz.Nome)}</div>
                     ${renderRatingHtml(biz.MediaAvaliacoes, biz.TotalAvaliacoes, biz.id, biz.Nome)}
                     <div class="card-description">${escapeHtml(biz.Descricao || 'Sem descrição.')}</div>
-                    <div class="card-info"><p>📍 ${escapeHtml(biz.Endereco || 'Não informado')}</p><p>📞 ${escapeHtml(formatPhone(biz.Telefone))}</p></div>
+                    <div class="card-info"><p>📍 ${escapeHtml(biz.Endereco || 'Não informado')}</p>${renderPhoneLineHtml(biz)}</div>
                 </div>
                 <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px;">${buildCardButtonsHtml(biz, 'destaque')}</div>
             </div>
@@ -1536,7 +1612,7 @@
                     <div class="card-title">${escapeHtml(biz.Nome)}</div>
                     ${renderRatingHtml(biz.MediaAvaliacoes, biz.TotalAvaliacoes, biz.id, biz.Nome)}
                     <div class="card-description">${escapeHtml(biz.Descricao || 'Sem descrição.')}</div>
-                    <div class="card-info"><p>📍 ${escapeHtml(biz.Endereco || 'Não informado')}</p><p>📞 ${escapeHtml(formatPhone(biz.Telefone))}</p></div>
+                    <div class="card-info"><p>📍 ${escapeHtml(biz.Endereco || 'Não informado')}</p>${renderPhoneLineHtml(biz)}</div>
                 </div>
                 <div class="card-actions">${buildCardButtonsHtml(biz, 'catalogo')}</div>
             </div>
