@@ -1405,28 +1405,38 @@
             document.getElementById('businessList').innerHTML = '<div class="status-message">Erro ao carregar negócios.</div>';
             return;
         }
-        businesses = (data || []).map(row => ({
-            id: row.id,
-            Nome: row.nome || '',
-            Categoria: row.categoria || '',
-            Telefone: row.telefone || '',
-            IsWhatsapp: row.is_whatsapp === false ? false : (row.is_whatsapp === true ? true : Boolean(row.telefone)),
-            Instagram: row.instagram || '',
-            Site: row.site || '',
-            Endereco: row.endereco || '',
-            Descricao: row.descricao || '',
-            Imagem: row.imagem || '',
-            Local: row.local || '',
-            PalavrasChave: row.keywords || '',
-            MediaAvaliacoes: Number(row.media_avaliacoes || 0),
-            TotalAvaliacoes: Number(row.total_avaliacoes || 0),
-            IsFeatured: String(row.tipo_plano || '').trim().toUpperCase() === 'DESTAQUE'
-        }));
+        businesses = (data || [])
+            .filter(row => {
+                const diff = getDaysUntilExpiry(row.vencimento);
+                return diff === null || diff >= 0;
+            })
+            .map(row => ({
+                id: row.id,
+                Nome: row.nome || '',
+                Categoria: row.categoria || '',
+                Telefone: row.telefone || '',
+                IsWhatsapp: row.is_whatsapp === false ? false : (row.is_whatsapp === true ? true : Boolean(row.telefone)),
+                Instagram: row.instagram || '',
+                Site: row.site || '',
+                Endereco: row.endereco || '',
+                Descricao: row.descricao || '',
+                Imagem: row.imagem || '',
+                Local: row.local || '',
+                PalavrasChave: row.keywords || '',
+                MediaAvaliacoes: Number(row.media_avaliacoes || 0),
+                TotalAvaliacoes: Number(row.total_avaliacoes || 0),
+                IsFeatured: String(row.tipo_plano || '').trim().toUpperCase() === 'DESTAQUE'
+            }));
 
-        if (businesses.length > 0 && !randomFeaturedBusiness) {
-            const pool = businesses.filter(b => b.IsFeatured);
-            const source = pool.length > 0 ? pool : businesses;
-            randomFeaturedBusiness = source[Math.floor(Math.random() * source.length)];
+        if (businesses.length > 0) {
+            const stillValid = randomFeaturedBusiness && businesses.some(b => String(b.id) === String(randomFeaturedBusiness.id));
+            if (!stillValid) {
+                const pool = businesses.filter(b => b.IsFeatured);
+                const source = pool.length > 0 ? pool : businesses;
+                randomFeaturedBusiness = source[Math.floor(Math.random() * source.length)];
+            }
+        } else {
+            randomFeaturedBusiness = null;
         }
         populateFilters();
         renderBusinesses();
