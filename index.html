@@ -214,15 +214,17 @@
 
         .modal-content.modal-lg { max-width: 720px; }
 
-        /* POPUP INICIAL DE ANUNCIANTE (APENAS IMAGEM CLICÁVEL) */
+        /* POPUP INICIAL DE ANUNCIANTE (IMAGEM CLICÁVEL + BOTÃO INFERIOR) */
         .promo-modal-content {
             position: relative;
             width: 100%;
             max-width: 480px;
             border-radius: 16px;
             overflow: hidden;
-            background: #0f172a;
+            background: #ffffff;
             box-shadow: 0 24px 48px rgba(15, 23, 42, 0.45);
+            display: flex;
+            flex-direction: column;
         }
         .promo-close-btn {
             position: absolute;
@@ -245,13 +247,37 @@
             display: block;
             width: 100%;
             text-decoration: none;
+            background: #0f172a;
         }
         .promo-banner-img {
             display: block;
             width: 100%;
-            max-height: 76vh;
+            max-height: 70vh;
             object-fit: cover;
         }
+        .promo-footer-bar {
+            padding: 10px 12px;
+            background: #ffffff;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: center;
+        }
+        .promo-continue-btn {
+            width: 100%;
+            border: none;
+            border-radius: 10px;
+            background: var(--primary);
+            color: #ffffff;
+            font-size: 0.88rem;
+            font-weight: 700;
+            padding: 10px 14px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+        .promo-continue-btn:hover { background: var(--primary-hover); }
 
         .modal-header {
             padding: 14px 18px;
@@ -575,7 +601,7 @@
         </footer>
     </div>
 
-    <!-- POPUP INICIAL DE ANUNCIANTE (APENAS IMAGEM CLICÁVEL) -->
+    <!-- POPUP INICIAL DE ANUNCIANTE -->
     <div id="promoPopupModal" class="modal-overlay" onclick="if(event.target.id==='promoPopupModal') fecharPopupAnunciante()">
         <div class="promo-modal-content" onclick="event.stopPropagation()">
             <button type="button" class="promo-close-btn" onclick="fecharPopupAnunciante()" title="Fechar">
@@ -584,6 +610,11 @@
             <a id="promoPopupLink" href="#" target="_blank" rel="noopener noreferrer" class="promo-banner-link" onclick="registrarCliqueBannerPopup()">
                 <img id="promoPopupImg" src="" alt="Anunciante" class="promo-banner-img">
             </a>
+            <div class="promo-footer-bar">
+                <button type="button" class="promo-continue-btn" onclick="fecharPopupAnunciante()">
+                    Seguir para o site <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </div>
         </div>
     </div>
 
@@ -835,7 +866,10 @@
                     <!-- ABA 4: BANNERS DO POPUP INICIAL -->
                     <div id="adminBannersTab" style="display:none;flex-direction:column;gap:12px;">
                         <div class="admin-toolbar">
-                            <span style="font-size:0.82rem;font-weight:700;">Banners de anunciantes (popup inicial)</span>
+                            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                                <span style="font-size:0.82rem;font-weight:700;">Banners de anunciantes</span>
+                                <span id="bannersActiveCounter" class="admin-metric-badge" style="background:#f0fdf4;color:#15803d;border-color:#bbf7d0;">Ativos: 0</span>
+                            </div>
                             <div class="admin-toolbar-group">
                                 <button type="button" class="btn-admin-secondary" onclick="abrirPopupAnunciante(true)">
                                     <i class="fa-solid fa-eye"></i> Pré-visualizar popup
@@ -857,8 +891,8 @@
                             <input type="text" id="bannerLink" class="admin-input" placeholder="Link de destino (WhatsApp, Instagram, Site...) *">
                             <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
                                 <div>
-                                    <label style="font-size:0.72rem;font-weight:700;color:#475569;">Ordem de exibição</label>
-                                    <input type="number" id="bannerOrdem" class="admin-input" min="1" value="1">
+                                    <label style="font-size:0.72rem;font-weight:700;color:#475569;">Validade (passou da data, fica inativo)</label>
+                                    <input type="date" id="bannerValidade" class="admin-input">
                                 </div>
                                 <div style="display:flex;align-items:flex-end;">
                                     <label class="whatsapp-check-label" style="width:100%;justify-content:center;">
@@ -982,6 +1016,7 @@
     let scopeMode = 'all';
     let supportsWhatsappColumn = true;
     let supportsBannersTable = true;
+    let supportsBannerExpiryColumn = true;
 
     let rateTargetBiz = null;
     let selectedRating = 5;
@@ -1112,6 +1147,24 @@
     }
 
     // --- POPUP INICIAL DE ANUNCIANTE ---
+    function getTodayIsoDate() {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, '0');
+        const d = String(now.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+    }
+
+    function isBannerExpired(banner) {
+        const exp = String(banner?.data_validade || '').trim();
+        if (!exp) return false;
+        return exp < getTodayIsoDate();
+    }
+
+    function isBannerEffectivelyActive(banner) {
+        return banner?.ativo !== false && !isBannerExpired(banner) && Boolean(banner?.imagem_url);
+    }
+
     function readLocalBanners() {
         try {
             const raw = localStorage.getItem(BANNERS_STORAGE_KEY);
@@ -1127,47 +1180,52 @@
         } catch {}
     }
 
+    function updateBannersCounter() {
+        const el = document.getElementById('bannersActiveCounter');
+        if (!el) return;
+        const activeCount = bannersList.filter(isBannerEffectivelyActive).length;
+        const expiredCount = bannersList.filter(b => b.ativo !== false && isBannerExpired(b)).length;
+        el.textContent = expiredCount > 0
+            ? `Ativos: ${activeCount} / ${bannersList.length} (${expiredCount} vencidos)`
+            : `Ativos: ${activeCount} / ${bannersList.length}`;
+    }
+
     async function carregarBannersPopup() {
         if (supportsBannersTable) {
             const { data, error } = await sb
                 .from('banners_popup')
                 .select('*')
-                .order('ordem', { ascending: true })
                 .order('id', { ascending: false });
             if (!error) {
                 bannersList = data || [];
+                updateBannersCounter();
                 renderAdminBannersList();
                 return;
             }
             supportsBannersTable = false;
         }
         bannersList = readLocalBanners();
+        updateBannersCounter();
         renderAdminBannersList();
     }
 
     function abrirPopupAnunciante(forceShow = false) {
-        const ativos = [...bannersList]
-            .filter(b => b.ativo !== false && b.imagem_url)
-            .sort((a, b) => Number(a.ordem || 1) - Number(b.ordem || 1));
-
+        const ativos = bannersList.filter(isBannerEffectivelyActive);
         if (!ativos.length) return;
-        const chosen = ativos[0];
-        const sessionDismissedKey = `promo_dismissed_${chosen.id}`;
-        if (!forceShow && sessionStorage.getItem(sessionDismissedKey) === '1') return;
 
+        const chosen = ativos[Math.floor(Math.random() * ativos.length)];
         activePopupBanner = chosen;
+
         const imgEl = document.getElementById('promoPopupImg');
         const linkEl = document.getElementById('promoPopupLink');
         imgEl.src = normalizeDriveImageUrl(chosen.imagem_url);
         imgEl.alt = chosen.titulo || 'Anunciante';
         linkEl.href = normalizeExternalLink(chosen.link_url);
         document.getElementById('promoPopupModal').classList.add('active');
+        if (forceShow) return;
     }
 
     function fecharPopupAnunciante() {
-        if (activePopupBanner?.id !== undefined) {
-            sessionStorage.setItem(`promo_dismissed_${activePopupBanner.id}`, '1');
-        }
         document.getElementById('promoPopupModal').classList.remove('active');
     }
 
@@ -1190,7 +1248,9 @@
             document.getElementById('bannerEditId').value = '';
             document.getElementById('bannerTitulo').value = '';
             document.getElementById('bannerLink').value = '';
-            document.getElementById('bannerOrdem').value = '1';
+            const defaultExp = new Date();
+            defaultExp.setDate(defaultExp.getDate() + 30);
+            document.getElementById('bannerValidade').value = defaultExp.toISOString().slice(0, 10);
             document.getElementById('bannerAtivo').checked = true;
             document.getElementById('bannerImagem').value = '';
             previewBannerImage();
@@ -1204,7 +1264,7 @@
         document.getElementById('bannerEditId').value = item.id;
         document.getElementById('bannerTitulo').value = item.titulo || '';
         document.getElementById('bannerLink').value = item.link_url || '';
-        document.getElementById('bannerOrdem').value = item.ordem || 1;
+        document.getElementById('bannerValidade').value = item.data_validade || '';
         document.getElementById('bannerAtivo').checked = item.ativo !== false;
         document.getElementById('bannerImagem').value = item.imagem_url || '';
         previewBannerImage();
@@ -1215,6 +1275,7 @@
     }
 
     function renderAdminBannersList() {
+        updateBannersCounter();
         const el = document.getElementById('adminBannersList');
         if (!el) return;
         if (!bannersList.length) {
@@ -1222,16 +1283,23 @@
             return;
         }
         el.innerHTML = bannersList.map(b => {
-            const ativo = b.ativo !== false;
+            const expired = isBannerExpired(b);
+            const active = b.ativo !== false && !expired;
+            const statusText = expired ? `Vencido (${b.data_validade})` : (active ? 'Ativo' : 'Inativo');
+            const badgeStyle = active
+                ? 'background:#f0fdf4;color:#15803d;border-color:#bbf7d0;'
+                : (expired ? 'background:#fef2f2;color:#dc2626;border-color:#fecaca;' : 'background:#f1f5f9;color:#475569;border-color:#cbd5e1;');
+            const expText = b.data_validade ? ` • Validade: ${b.data_validade}` : ' • Sem validade';
+
             return `
                 <div class="review-item">
                     <div class="review-header">
                         <div>
                             <strong>${escapeHtml(b.titulo || 'Banner')}</strong>
-                            <span style="font-size:0.72rem;color:var(--text-light);"> • Ordem ${Number(b.ordem || 1)}</span>
+                            <span style="font-size:0.72rem;color:var(--text-light);">${escapeHtml(expText)}</span>
                         </div>
-                        <span class="admin-metric-badge" style="${ativo ? 'background:#f0fdf4;color:#15803d;border-color:#bbf7d0;' : 'background:#f1f5f9;color:#475569;border-color:#cbd5e1;'}">
-                            ${ativo ? 'Ativo' : 'Inativo'}
+                        <span class="admin-metric-badge" style="${badgeStyle}">
+                            ${escapeHtml(statusText)}
                         </span>
                     </div>
                     <div style="font-size:0.74rem;color:#475569;word-break:break-all;">
@@ -1255,20 +1323,31 @@
         const titulo = document.getElementById('bannerTitulo').value.trim();
         const imagemUrl = normalizeDriveImageUrl(document.getElementById('bannerImagem').value);
         const linkUrl = document.getElementById('bannerLink').value.trim();
-        const ordem = Math.max(1, Number(document.getElementById('bannerOrdem').value) || 1);
+        const dataValidade = document.getElementById('bannerValidade').value || null;
         const ativo = document.getElementById('bannerAtivo').checked;
 
         if (!titulo) return alert('Informe o título/identificação do banner.');
         if (!imagemUrl) return alert('Informe a imagem do banner.');
         if (!linkUrl) return alert('Informe o link de destino.');
 
-        const payload = { titulo, imagem_url: imagemUrl, link_url: linkUrl, ordem, ativo };
+        const payload = { titulo, imagem_url: imagemUrl, link_url: linkUrl, ativo };
+        if (supportsBannerExpiryColumn) payload.data_validade = dataValidade;
 
         if (supportsBannersTable) {
-            const query = id
+            let query = id
                 ? sb.from('banners_popup').update(payload).eq('id', Number(id))
                 : sb.from('banners_popup').insert(payload);
-            const { error } = await query;
+            let { error } = await query;
+
+            if (error && supportsBannerExpiryColumn && String(error.message || '').toLowerCase().includes('data_validade')) {
+                supportsBannerExpiryColumn = false;
+                delete payload.data_validade;
+                query = id
+                    ? sb.from('banners_popup').update(payload).eq('id', Number(id))
+                    : sb.from('banners_popup').insert(payload);
+                ({ error } = await query);
+            }
+
             if (!error) {
                 showAdminFeedback(id ? 'Banner atualizado!' : 'Banner cadastrado!');
                 fecharFormBanner();
@@ -1279,16 +1358,17 @@
         }
 
         const current = readLocalBanners();
+        const localPayload = { ...payload, data_validade: dataValidade };
         if (id) {
             const idx = current.findIndex(x => String(x.id) === String(id));
-            if (idx >= 0) current[idx] = { ...current[idx], ...payload };
+            if (idx >= 0) current[idx] = { ...current[idx], ...localPayload };
         } else {
-            current.push({ id: `local_${Date.now()}`, ...payload });
+            current.push({ id: `local_${Date.now()}`, ...localPayload });
         }
         writeLocalBanners(current);
         bannersList = current;
         renderAdminBannersList();
-        showAdminFeedback('Banner salvo localmente (crie a tabela banners_popup no Supabase para sincronizar).');
+        showAdminFeedback('Banner salvo localmente (adicione data_validade no Supabase para sincronizar).');
         fecharFormBanner();
     }
 
