@@ -212,7 +212,46 @@
             overflow: hidden;
         }
 
-        .modal-content.modal-lg { max-width: 680px; }
+        .modal-content.modal-lg { max-width: 720px; }
+
+        /* POPUP INICIAL DE ANUNCIANTE (APENAS IMAGEM CLICÁVEL) */
+        .promo-modal-content {
+            position: relative;
+            width: 100%;
+            max-width: 480px;
+            border-radius: 16px;
+            overflow: hidden;
+            background: #0f172a;
+            box-shadow: 0 24px 48px rgba(15, 23, 42, 0.45);
+        }
+        .promo-close-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            z-index: 2;
+            width: 34px;
+            height: 34px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            background: rgba(15, 23, 42, 0.78);
+            color: #ffffff;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.95rem;
+        }
+        .promo-banner-link {
+            display: block;
+            width: 100%;
+            text-decoration: none;
+        }
+        .promo-banner-img {
+            display: block;
+            width: 100%;
+            max-height: 76vh;
+            object-fit: cover;
+        }
 
         .modal-header {
             padding: 14px 18px;
@@ -416,9 +455,25 @@
         .card-img { width: 100%; height: 110px; object-fit: cover; background-color: #e2e8f0; }
         @media (min-width: 640px) { .card-img { height: 150px; } }
         .card-content { padding: 10px; flex-grow: 1; }
-        .card-header-tags { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; flex-wrap: wrap; gap: 2px; }
+        .card-header-tags { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; flex-wrap: wrap; gap: 4px; }
         .card-category { font-size: 0.65rem; text-transform: uppercase; font-weight: 700; color: var(--primary); }
+        .associate-tag-group { display: inline-flex; align-items: center; gap: 4px; }
         .tag-building { background-color: var(--tag-bg); color: var(--tag-text); font-size: 0.6rem; font-weight: 700; padding: 1px 5px; border-radius: 4px; }
+        .btn-associate-help {
+            width: 16px;
+            height: 16px;
+            border-radius: 999px;
+            border: 1px solid #fdba74;
+            background: #ffffff;
+            color: #c2410c;
+            font-size: 0.62rem;
+            font-weight: 800;
+            line-height: 1;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
         .card-title { font-size: 0.95rem; font-weight: 700; margin-bottom: 4px; }
         .card-description { font-size: 0.75rem; color: var(--text-light); margin-bottom: 8px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
         .card-info { font-size: 0.72rem; margin-bottom: 6px; border-top: 1px solid rgba(0,0,0,0.05); padding-top: 6px; display: flex; flex-direction: column; gap: 3px; }
@@ -520,6 +575,33 @@
         </footer>
     </div>
 
+    <!-- POPUP INICIAL DE ANUNCIANTE (APENAS IMAGEM CLICÁVEL) -->
+    <div id="promoPopupModal" class="modal-overlay" onclick="if(event.target.id==='promoPopupModal') fecharPopupAnunciante()">
+        <div class="promo-modal-content" onclick="event.stopPropagation()">
+            <button type="button" class="promo-close-btn" onclick="fecharPopupAnunciante()" title="Fechar">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <a id="promoPopupLink" href="#" target="_blank" rel="noopener noreferrer" class="promo-banner-link" onclick="registrarCliqueBannerPopup()">
+                <img id="promoPopupImg" src="" alt="Anunciante" class="promo-banner-img">
+            </a>
+        </div>
+    </div>
+
+    <!-- MODAL EXPLICAÇÃO ASSOCIADO -->
+    <div id="associateHelpModal" class="modal-overlay" onclick="if(event.target.id==='associateHelpModal') fecharModalAssociado()">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <div class="modal-title"><i class="fa-solid fa-circle-question" style="color:var(--accent);"></i> O que significa ser ASSOCIADO?</div>
+                <button class="modal-close" onclick="fecharModalAssociado()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <p id="associateHelpText" style="font-size:0.86rem;color:var(--text);line-height:1.55;">
+                    Em breve adicionaremos aqui a explicação oficial do que significa ser um negócio ASSOCIADO ao Virando a Rua • Parque Rio Branco.
+                </p>
+            </div>
+        </div>
+    </div>
+
     <!-- MODAL AVALIAR (SUBSTITUI O GOOGLE FORMS) -->
     <div id="rateModal" class="modal-overlay" onclick="if(event.target.id==='rateModal') fecharModalRate()">
         <div class="modal-content" onclick="event.stopPropagation()">
@@ -552,7 +634,7 @@
         </div>
     </div>
 
-    <!-- MODAL ADMIN (SUPABASE AUTH: RAIO-X + MODERAÇÃO + EMPRESAS) -->
+    <!-- MODAL ADMIN (SUPABASE AUTH: RAIO-X + MODERAÇÃO + EMPRESAS + BANNERS) -->
     <div id="adminModal" class="modal-overlay" onclick="if(event.target.id==='adminModal') fecharModalAdmin()">
         <div class="modal-content modal-lg" onclick="event.stopPropagation()">
             <div class="modal-header">
@@ -562,7 +644,7 @@
             <div class="modal-body">
                 <div id="adminAuthBox" class="admin-auth-box">
                     <p style="font-size:0.82rem;color:var(--text-light);">
-                        Entre com sua conta de administrador do Supabase para ver cliques, aprovar avaliações e gerenciar empresas.
+                        Entre com sua conta de administrador do Supabase para ver cliques, aprovar avaliações, gerenciar empresas e banners.
                     </p>
                     <input type="email" id="adminEmailInput" class="admin-input" placeholder="E-mail do admin">
                     <input type="password" id="adminPasswordInput" class="admin-input" placeholder="Senha" onkeydown="if(event.key==='Enter') autenticarAdminSupabase()">
@@ -575,13 +657,16 @@
                 <div id="adminPanelBox" class="admin-panel">
                     <div class="admin-tabs">
                         <button type="button" id="tabClicksBtn" class="admin-tab-btn active" onclick="switchAdminTab('clicks')">
-                            <i class="fa-solid fa-chart-simple"></i> Raio-X de Cliques
+                            <i class="fa-solid fa-chart-simple"></i> Raio-X
                         </button>
                         <button type="button" id="tabReviewsBtn" class="admin-tab-btn" onclick="switchAdminTab('reviews')">
-                            <i class="fa-solid fa-star-half-stroke"></i> Avaliações Pendentes <span id="pendingReviewsCount" class="pending-badge">0</span>
+                            <i class="fa-solid fa-star-half-stroke"></i> Avaliações <span id="pendingReviewsCount" class="pending-badge">0</span>
                         </button>
                         <button type="button" id="tabBusinessesBtn" class="admin-tab-btn" onclick="switchAdminTab('businesses')">
                             <i class="fa-solid fa-store"></i> Empresas
+                        </button>
+                        <button type="button" id="tabBannersBtn" class="admin-tab-btn" onclick="switchAdminTab('banners')">
+                            <i class="fa-solid fa-bullhorn"></i> Banners
                         </button>
                         <button type="button" class="btn-admin-secondary" style="margin-left:auto;" onclick="sairAdminSupabase()">
                             <i class="fa-solid fa-right-from-bracket"></i> Sair
@@ -604,6 +689,7 @@
                                     <option value="site">Site</option>
                                     <option value="indicar">Indicar</option>
                                     <option value="avaliar">Avaliar</option>
+                                    <option value="banner_popup">Banner Popup</option>
                                 </select>
                                 <select id="filtroPeriodo" class="filter-select" onchange="renderizarRelatorioRaioX()">
                                     <option value="30">Últimos 30 dias</option>
@@ -745,6 +831,59 @@
 
                         <div id="adminBusinessesList" style="display:flex;flex-direction:column;gap:8px;"></div>
                     </div>
+
+                    <!-- ABA 4: BANNERS DO POPUP INICIAL -->
+                    <div id="adminBannersTab" style="display:none;flex-direction:column;gap:12px;">
+                        <div class="admin-toolbar">
+                            <span style="font-size:0.82rem;font-weight:700;">Banners de anunciantes (popup inicial)</span>
+                            <div class="admin-toolbar-group">
+                                <button type="button" class="btn-admin-secondary" onclick="abrirPopupAnunciante(true)">
+                                    <i class="fa-solid fa-eye"></i> Pré-visualizar popup
+                                </button>
+                                <button type="button" class="btn-admin-primary" onclick="abrirFormBanner(null)">
+                                    <i class="fa-solid fa-plus"></i> Novo banner
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="adminBannerFormCard" style="display:none;background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:12px;flex-direction:column;gap:8px;">
+                            <div style="display:flex;justify-content:space-between;align-items:center;">
+                                <strong id="adminBannerFormTitle" style="font-size:0.88rem;">Cadastrar banner</strong>
+                                <button type="button" class="modal-close" onclick="fecharFormBanner()"><i class="fa-solid fa-xmark"></i></button>
+                            </div>
+
+                            <input type="hidden" id="bannerEditId">
+                            <input type="text" id="bannerTitulo" class="admin-input" placeholder="Identificação interna (ex.: Campanha Padaria Central) *">
+                            <input type="text" id="bannerLink" class="admin-input" placeholder="Link de destino (WhatsApp, Instagram, Site...) *">
+                            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                                <div>
+                                    <label style="font-size:0.72rem;font-weight:700;color:#475569;">Ordem de exibição</label>
+                                    <input type="number" id="bannerOrdem" class="admin-input" min="1" value="1">
+                                </div>
+                                <div style="display:flex;align-items:flex-end;">
+                                    <label class="whatsapp-check-label" style="width:100%;justify-content:center;">
+                                        <input type="checkbox" id="bannerAtivo" checked>
+                                        Ativo no popup inicial
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label style="font-size:0.72rem;font-weight:700;color:#475569;">Imagem do banner (Google Drive ou URL direta) *</label>
+                                <input type="text" id="bannerImagem" class="admin-input" placeholder="https://drive.google.com/file/d/.../view" oninput="previewBannerImage()">
+                                <img id="bannerImagemPreview" src="" alt="Prévia do banner" style="display:none;margin-top:8px;width:100%;max-height:180px;object-fit:cover;border-radius:8px;border:1px solid #cbd5e1;">
+                            </div>
+
+                            <div style="display:flex;gap:8px;justify-content:flex-end;">
+                                <button type="button" class="btn-admin-secondary" onclick="fecharFormBanner()">Cancelar</button>
+                                <button type="button" id="btnSalvarBanner" class="btn-admin-whatsapp" onclick="salvarBanner()">
+                                    <i class="fa-solid fa-floppy-disk"></i> Salvar banner
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="adminBannersList" style="display:flex;flex-direction:column;gap:8px;"></div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -830,14 +969,19 @@
     const NOME_RECEPTOR = 'MATHEUS ARRUDA MAIA';
     const CIDADE_RECEPTOR = 'FORTALEZA';
     const WHATSAPP_DEFAULT_MSG = 'Olá, te encontrei no *APP Virando a rua*, e gostaria de algumas informações';
+    const BANNERS_STORAGE_KEY = 'virandoarua_banners_popup_v1';
+    const ASSOCIATE_EXPLANATION_TEXT = 'Em breve adicionaremos aqui a explicação oficial do que significa ser um negócio ASSOCIADO ao Virando a Rua • Parque Rio Branco.';
 
     let businesses = [];
     let approvedReviews = [];
     let pendingReviews = [];
     let adminAllBusinesses = [];
+    let bannersList = [];
+    let activePopupBanner = null;
     let randomFeaturedBusiness = null;
     let scopeMode = 'all';
     let supportsWhatsappColumn = true;
+    let supportsBannersTable = true;
 
     let rateTargetBiz = null;
     let selectedRating = 5;
@@ -851,7 +995,8 @@
         insta: { label: 'Instagram', short: 'insta', icon: 'fa-brands fa-instagram', color: '#e1306c' },
         site: { label: 'Site', short: 'site', icon: 'fa-solid fa-globe', color: '#4f46e5' },
         indicar: { label: 'Indicar', short: 'indicar', icon: 'fa-solid fa-share-nodes', color: '#059669' },
-        avaliar: { label: 'Avaliar', short: 'avaliar', icon: 'fa-solid fa-star', color: '#f59e0b' }
+        avaliar: { label: 'Avaliar', short: 'avaliar', icon: 'fa-solid fa-star', color: '#f59e0b' },
+        banner_popup: { label: 'Banner Popup', short: 'banner_popup', icon: 'fa-solid fa-bullhorn', color: '#ea580c' }
     };
 
     function escapeHtml(value) {
@@ -896,6 +1041,15 @@
         const clean = String(site).trim();
         return /^https?:\/\//i.test(clean) ? clean : `https://${clean}`;
     }
+    function normalizeExternalLink(url) {
+        const clean = String(url || '').trim();
+        if (!clean) return '#';
+        if (/^https?:\/\//i.test(clean)) return clean;
+        if (clean.startsWith('wa.me/') || clean.includes('whatsapp.com') || clean.includes('instagram.com')) {
+            return `https://${clean}`;
+        }
+        return `https://${clean}`;
+    }
     function getShareWhatsappUrl(biz) {
         let msg = `Olá! Quero te indicar este serviço que encontrei no Virando a Rua (${REGION_NAME}):\n📌 *${biz.Nome}*\n`;
         if (biz.Categoria) msg += `🏷️ Ramo: ${biz.Categoria}\n`;
@@ -934,13 +1088,234 @@
         img.onerror = () => { img.style.display = 'none'; };
     }
 
+    function previewBannerImage() {
+        const normalized = normalizeDriveImageUrl(document.getElementById('bannerImagem').value);
+        const img = document.getElementById('bannerImagemPreview');
+        if (!normalized) {
+            img.style.display = 'none';
+            img.removeAttribute('src');
+            return;
+        }
+        img.src = normalized;
+        img.style.display = 'block';
+        img.onerror = () => { img.style.display = 'none'; };
+    }
+
     async function init() {
-        await Promise.all([fetchBusinesses(), fetchApprovedReviews()]);
+        await Promise.all([fetchBusinesses(), fetchApprovedReviews(), carregarBannersPopup()]);
+        abrirPopupAnunciante(false);
         const { data: { session } } = await sb.auth.getSession();
         if (session) {
             showAdminPanel();
             await carregarDadosAdmin();
         }
+    }
+
+    // --- POPUP INICIAL DE ANUNCIANTE ---
+    function readLocalBanners() {
+        try {
+            const raw = localStorage.getItem(BANNERS_STORAGE_KEY);
+            const parsed = JSON.parse(raw || '[]');
+            return Array.isArray(parsed) ? parsed : [];
+        } catch {
+            return [];
+        }
+    }
+    function writeLocalBanners(list) {
+        try {
+            localStorage.setItem(BANNERS_STORAGE_KEY, JSON.stringify(list));
+        } catch {}
+    }
+
+    async function carregarBannersPopup() {
+        if (supportsBannersTable) {
+            const { data, error } = await sb
+                .from('banners_popup')
+                .select('*')
+                .order('ordem', { ascending: true })
+                .order('id', { ascending: false });
+            if (!error) {
+                bannersList = data || [];
+                renderAdminBannersList();
+                return;
+            }
+            supportsBannersTable = false;
+        }
+        bannersList = readLocalBanners();
+        renderAdminBannersList();
+    }
+
+    function abrirPopupAnunciante(forceShow = false) {
+        const ativos = [...bannersList]
+            .filter(b => b.ativo !== false && b.imagem_url)
+            .sort((a, b) => Number(a.ordem || 1) - Number(b.ordem || 1));
+
+        if (!ativos.length) return;
+        const chosen = ativos[0];
+        const sessionDismissedKey = `promo_dismissed_${chosen.id}`;
+        if (!forceShow && sessionStorage.getItem(sessionDismissedKey) === '1') return;
+
+        activePopupBanner = chosen;
+        const imgEl = document.getElementById('promoPopupImg');
+        const linkEl = document.getElementById('promoPopupLink');
+        imgEl.src = normalizeDriveImageUrl(chosen.imagem_url);
+        imgEl.alt = chosen.titulo || 'Anunciante';
+        linkEl.href = normalizeExternalLink(chosen.link_url);
+        document.getElementById('promoPopupModal').classList.add('active');
+    }
+
+    function fecharPopupAnunciante() {
+        if (activePopupBanner?.id !== undefined) {
+            sessionStorage.setItem(`promo_dismissed_${activePopupBanner.id}`, '1');
+        }
+        document.getElementById('promoPopupModal').classList.remove('active');
+    }
+
+    function registrarCliqueBannerPopup() {
+        if (!activePopupBanner) return;
+        sb.from('cliques').insert({
+            negocio_id: null,
+            empresa: activePopupBanner.titulo || 'Banner Popup',
+            botao: 'banner_popup',
+            origem: 'popup_inicial'
+        });
+    }
+
+    function abrirFormBanner(id) {
+        const card = document.getElementById('adminBannerFormCard');
+        card.style.display = 'flex';
+
+        if (!id) {
+            document.getElementById('adminBannerFormTitle').textContent = 'Cadastrar banner de anunciante';
+            document.getElementById('bannerEditId').value = '';
+            document.getElementById('bannerTitulo').value = '';
+            document.getElementById('bannerLink').value = '';
+            document.getElementById('bannerOrdem').value = '1';
+            document.getElementById('bannerAtivo').checked = true;
+            document.getElementById('bannerImagem').value = '';
+            previewBannerImage();
+            return;
+        }
+
+        const item = bannersList.find(b => String(b.id) === String(id));
+        if (!item) return;
+
+        document.getElementById('adminBannerFormTitle').textContent = `Editando banner: ${item.titulo}`;
+        document.getElementById('bannerEditId').value = item.id;
+        document.getElementById('bannerTitulo').value = item.titulo || '';
+        document.getElementById('bannerLink').value = item.link_url || '';
+        document.getElementById('bannerOrdem').value = item.ordem || 1;
+        document.getElementById('bannerAtivo').checked = item.ativo !== false;
+        document.getElementById('bannerImagem').value = item.imagem_url || '';
+        previewBannerImage();
+    }
+
+    function fecharFormBanner() {
+        document.getElementById('adminBannerFormCard').style.display = 'none';
+    }
+
+    function renderAdminBannersList() {
+        const el = document.getElementById('adminBannersList');
+        if (!el) return;
+        if (!bannersList.length) {
+            el.innerHTML = '<div style="text-align:center;color:var(--text-light);padding:14px;">Nenhum banner cadastrado ainda.</div>';
+            return;
+        }
+        el.innerHTML = bannersList.map(b => {
+            const ativo = b.ativo !== false;
+            return `
+                <div class="review-item">
+                    <div class="review-header">
+                        <div>
+                            <strong>${escapeHtml(b.titulo || 'Banner')}</strong>
+                            <span style="font-size:0.72rem;color:var(--text-light);"> • Ordem ${Number(b.ordem || 1)}</span>
+                        </div>
+                        <span class="admin-metric-badge" style="${ativo ? 'background:#f0fdf4;color:#15803d;border-color:#bbf7d0;' : 'background:#f1f5f9;color:#475569;border-color:#cbd5e1;'}">
+                            ${ativo ? 'Ativo' : 'Inativo'}
+                        </span>
+                    </div>
+                    <div style="font-size:0.74rem;color:#475569;word-break:break-all;">
+                        Link: ${escapeHtml(b.link_url || '')}
+                    </div>
+                    <div style="display:flex;gap:8px;justify-content:flex-end;">
+                        <button type="button" class="btn-admin-secondary" onclick="abrirFormBanner('${escapeJsSingleQuote(b.id)}')">
+                            <i class="fa-solid fa-pen"></i> Editar
+                        </button>
+                        <button type="button" class="btn-admin-danger" onclick="excluirBanner('${escapeJsSingleQuote(b.id)}', '${escapeJsSingleQuote(b.titulo)}')">
+                            <i class="fa-solid fa-trash"></i> Excluir
+                        </button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    async function salvarBanner() {
+        const id = document.getElementById('bannerEditId').value;
+        const titulo = document.getElementById('bannerTitulo').value.trim();
+        const imagemUrl = normalizeDriveImageUrl(document.getElementById('bannerImagem').value);
+        const linkUrl = document.getElementById('bannerLink').value.trim();
+        const ordem = Math.max(1, Number(document.getElementById('bannerOrdem').value) || 1);
+        const ativo = document.getElementById('bannerAtivo').checked;
+
+        if (!titulo) return alert('Informe o título/identificação do banner.');
+        if (!imagemUrl) return alert('Informe a imagem do banner.');
+        if (!linkUrl) return alert('Informe o link de destino.');
+
+        const payload = { titulo, imagem_url: imagemUrl, link_url: linkUrl, ordem, ativo };
+
+        if (supportsBannersTable) {
+            const query = id
+                ? sb.from('banners_popup').update(payload).eq('id', Number(id))
+                : sb.from('banners_popup').insert(payload);
+            const { error } = await query;
+            if (!error) {
+                showAdminFeedback(id ? 'Banner atualizado!' : 'Banner cadastrado!');
+                fecharFormBanner();
+                await carregarBannersPopup();
+                return;
+            }
+            supportsBannersTable = false;
+        }
+
+        const current = readLocalBanners();
+        if (id) {
+            const idx = current.findIndex(x => String(x.id) === String(id));
+            if (idx >= 0) current[idx] = { ...current[idx], ...payload };
+        } else {
+            current.push({ id: `local_${Date.now()}`, ...payload });
+        }
+        writeLocalBanners(current);
+        bannersList = current;
+        renderAdminBannersList();
+        showAdminFeedback('Banner salvo localmente (crie a tabela banners_popup no Supabase para sincronizar).');
+        fecharFormBanner();
+    }
+
+    async function excluirBanner(id, titulo) {
+        if (!confirm(`Excluir o banner "${titulo}"?`)) return;
+        if (supportsBannersTable && !String(id).startsWith('local_')) {
+            const { error } = await sb.from('banners_popup').delete().eq('id', Number(id));
+            if (!error) {
+                showAdminFeedback('Banner excluído.');
+                await carregarBannersPopup();
+                return;
+            }
+        }
+        const filtered = readLocalBanners().filter(x => String(x.id) !== String(id));
+        writeLocalBanners(filtered);
+        bannersList = filtered;
+        renderAdminBannersList();
+        showAdminFeedback('Banner excluído.');
+    }
+
+    // --- MODAL ASSOCIADO ---
+    function abrirModalAssociado() {
+        document.getElementById('associateHelpText').textContent = ASSOCIATE_EXPLANATION_TEXT;
+        document.getElementById('associateHelpModal').classList.add('active');
+    }
+    function fecharModalAssociado() {
+        document.getElementById('associateHelpModal').classList.remove('active');
     }
 
     async function fetchBusinesses() {
@@ -1109,14 +1484,17 @@
         document.getElementById('tabClicksBtn').classList.toggle('active', tab === 'clicks');
         document.getElementById('tabReviewsBtn').classList.toggle('active', tab === 'reviews');
         document.getElementById('tabBusinessesBtn').classList.toggle('active', tab === 'businesses');
+        document.getElementById('tabBannersBtn').classList.toggle('active', tab === 'banners');
         document.getElementById('adminClicksTab').style.display = tab === 'clicks' ? 'flex' : 'none';
         document.getElementById('adminReviewsTab').style.display = tab === 'reviews' ? 'flex' : 'none';
         document.getElementById('adminBusinessesTab').style.display = tab === 'businesses' ? 'flex' : 'none';
+        document.getElementById('adminBannersTab').style.display = tab === 'banners' ? 'flex' : 'none';
         if (tab === 'businesses') carregarEmpresasAdmin();
+        if (tab === 'banners') carregarBannersPopup();
     }
 
     async function carregarDadosAdmin() {
-        await Promise.all([carregarCliquesAdmin(), carregarAvaliacoesPendentes(), carregarEmpresasAdmin()]);
+        await Promise.all([carregarCliquesAdmin(), carregarAvaliacoesPendentes(), carregarEmpresasAdmin(), carregarBannersPopup()]);
     }
 
     async function carregarCliquesAdmin() {
@@ -1544,6 +1922,15 @@
             </div>
         `;
     }
+    function renderAssociateBadgeHtml(localValue) {
+        if (!isAssociateLocal(localValue)) return '';
+        return `
+            <span class="associate-tag-group">
+                <span class="tag-building">ASSOCIADO</span>
+                <button type="button" class="btn-associate-help" onclick="abrirModalAssociado()" title="O que significa ser ASSOCIADO?">?</button>
+            </span>
+        `;
+    }
     function renderPhoneLineHtml(biz) {
         const waBadge = biz.IsWhatsapp ? ' <i class="fa-brands fa-whatsapp wa-inline-icon" title="WhatsApp"></i>' : '';
         return `<p class="phone-line">📞 ${escapeHtml(formatPhone(biz.Telefone))}${waBadge}</p>`;
@@ -1577,7 +1964,7 @@
                 <div>
                     <div class="card-header-tags">
                         <span class="card-category">${escapeHtml(biz.Categoria || 'Geral')}</span>
-                        ${isAssociateLocal(biz.Local) ? '<span class="tag-building">ASSOCIADO</span>' : ''}
+                        ${renderAssociateBadgeHtml(biz.Local)}
                     </div>
                     <div class="card-title">${escapeHtml(biz.Nome)}</div>
                     ${renderRatingHtml(biz.MediaAvaliacoes, biz.TotalAvaliacoes, biz.id, biz.Nome)}
@@ -1607,7 +1994,7 @@
                 <div class="card-content">
                     <div class="card-header-tags">
                         <span class="card-category">${escapeHtml(biz.Categoria || 'Geral')}</span>
-                        ${isAssociateLocal(biz.Local) ? '<span class="tag-building">ASSOCIADO</span>' : ''}
+                        ${renderAssociateBadgeHtml(biz.Local)}
                     </div>
                     <div class="card-title">${escapeHtml(biz.Nome)}</div>
                     ${renderRatingHtml(biz.MediaAvaliacoes, biz.TotalAvaliacoes, biz.id, biz.Nome)}
