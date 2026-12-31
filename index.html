@@ -212,7 +212,7 @@
             overflow: hidden;
         }
 
-        .modal-content.modal-lg { max-width: 640px; }
+        .modal-content.modal-lg { max-width: 680px; }
 
         .modal-header {
             padding: 14px 18px;
@@ -290,7 +290,7 @@
             gap: 6px;
         }
 
-        .review-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+        .review-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
         .review-stars { color: var(--star-color); font-size: 0.75rem; }
         .review-date { font-size: 0.68rem; color: var(--text-light); }
         .review-comment { font-size: 0.8rem; color: var(--text); word-break: break-word; }
@@ -353,7 +353,7 @@
         .admin-metric-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 11px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
         .admin-metric-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
         .admin-metric-title { font-size: 0.82rem; font-weight: 700; color: #0f172a; display: flex; align-items: center; gap: 7px; }
-        .admin-metric-badge { background: #fff7ed; color: #c2410c; border: 1px solid #fdba74; font-size: 0.72rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; }
+        .admin-metric-badge { background: #fff7ed; color: #c2410c; border: 1px solid #fdba74; font-size: 0.72rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
         .admin-progress-track { width: 100%; height: 6px; background: #f1f5f9; border-radius: 999px; overflow: hidden; }
         .admin-progress-fill { height: 100%; border-radius: 999px; }
 
@@ -523,7 +523,7 @@
         </div>
     </div>
 
-    <!-- MODAL ADMIN (SUPABASE AUTH: RAIO-X + MODERAÇÃO DE AVALIAÇÕES) -->
+    <!-- MODAL ADMIN (SUPABASE AUTH: RAIO-X + MODERAÇÃO + EMPRESAS) -->
     <div id="adminModal" class="modal-overlay" onclick="if(event.target.id==='adminModal') fecharModalAdmin()">
         <div class="modal-content modal-lg" onclick="event.stopPropagation()">
             <div class="modal-header">
@@ -533,7 +533,7 @@
             <div class="modal-body">
                 <div id="adminAuthBox" class="admin-auth-box">
                     <p style="font-size:0.82rem;color:var(--text-light);">
-                        Entre com sua conta de administrador do Supabase para ver cliques e aprovar avaliações.
+                        Entre com sua conta de administrador do Supabase para ver cliques, aprovar avaliações e gerenciar empresas.
                     </p>
                     <input type="email" id="adminEmailInput" class="admin-input" placeholder="E-mail do admin">
                     <input type="password" id="adminPasswordInput" class="admin-input" placeholder="Senha" onkeydown="if(event.key==='Enter') autenticarAdminSupabase()">
@@ -550,6 +550,9 @@
                         </button>
                         <button type="button" id="tabReviewsBtn" class="admin-tab-btn" onclick="switchAdminTab('reviews')">
                             <i class="fa-solid fa-star-half-stroke"></i> Avaliações Pendentes <span id="pendingReviewsCount" class="pending-badge">0</span>
+                        </button>
+                        <button type="button" id="tabBusinessesBtn" class="admin-tab-btn" onclick="switchAdminTab('businesses')">
+                            <i class="fa-solid fa-store"></i> Empresas
                         </button>
                         <button type="button" class="btn-admin-secondary" style="margin-left:auto;" onclick="sairAdminSupabase()">
                             <i class="fa-solid fa-right-from-bracket"></i> Sair
@@ -625,6 +628,71 @@
                         </div>
                         <div id="pendingReviewsList" style="display:flex;flex-direction:column;gap:8px;"></div>
                     </div>
+
+                    <!-- ABA 3: CADASTRO E EDIÇÃO DE EMPRESAS -->
+                    <div id="adminBusinessesTab" style="display:none;flex-direction:column;gap:12px;">
+                        <div class="admin-toolbar">
+                            <input type="text" id="adminBizSearch" class="search-input" style="flex:1;min-width:200px;" placeholder="Buscar empresa para editar..." oninput="renderAdminBusinessesList()">
+                            <button type="button" class="btn-admin-primary" onclick="abrirFormEmpresa(null)">
+                                <i class="fa-solid fa-plus"></i> Nova empresa
+                            </button>
+                        </div>
+
+                        <div id="adminBizFormCard" style="display:none;background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:12px;flex-direction:column;gap:8px;">
+                            <div style="display:flex;justify-content:space-between;align-items:center;">
+                                <strong id="adminBizFormTitle" style="font-size:0.88rem;">Cadastrar empresa</strong>
+                                <button type="button" class="modal-close" onclick="fecharFormEmpresa()"><i class="fa-solid fa-xmark"></i></button>
+                            </div>
+
+                            <input type="hidden" id="bizEditId">
+                            <input type="text" id="bizNome" class="admin-input" placeholder="Nome da empresa *">
+                            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                                <input type="text" id="bizCategoria" class="admin-input" placeholder="Categoria (ex.: Educação)">
+                                <select id="bizLocal" class="filter-select">
+                                    <option value="">Local / Região</option>
+                                    <option value="ASSOCIADO">ASSOCIADO</option>
+                                    <option value="DO PRÉDIO">DO PRÉDIO</option>
+                                </select>
+                            </div>
+                            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                                <input type="text" id="bizTelefone" class="admin-input" placeholder="Telefone (ex.: 5585999999999)">
+                                <input type="text" id="bizInstagram" class="admin-input" placeholder="Instagram (sem @ ou URL)">
+                            </div>
+                            <input type="text" id="bizSite" class="admin-input" placeholder="Site (opcional)">
+                            <input type="text" id="bizEndereco" class="admin-input" placeholder="Endereço">
+                            <textarea id="bizDescricao" class="admin-textarea" placeholder="Descrição do negócio"></textarea>
+                            <input type="text" id="bizKeywords" class="admin-input" placeholder="Palavras-chave (separadas por vírgula)">
+
+                            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                                <div>
+                                    <label style="font-size:0.72rem;font-weight:700;color:#475569;">Vencimento *</label>
+                                    <input type="date" id="bizVencimento" class="admin-input">
+                                </div>
+                                <div>
+                                    <label style="font-size:0.72rem;font-weight:700;color:#475569;">Tipo de Plano</label>
+                                    <select id="bizPlano" class="filter-select">
+                                        <option value="PADRAO">PADRAO</option>
+                                        <option value="DESTAQUE">DESTAQUE</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label style="font-size:0.72rem;font-weight:700;color:#475569;">Imagem (cole o link do Google Drive ou URL direta)</label>
+                                <input type="text" id="bizImagem" class="admin-input" placeholder="https://drive.google.com/file/d/.../view" oninput="previewBizImage()">
+                                <img id="bizImagemPreview" src="" alt="Prévia" style="display:none;margin-top:8px;width:100%;max-height:140px;object-fit:cover;border-radius:8px;border:1px solid #cbd5e1;">
+                            </div>
+
+                            <div style="display:flex;gap:8px;justify-content:flex-end;">
+                                <button type="button" class="btn-admin-secondary" onclick="fecharFormEmpresa()">Cancelar</button>
+                                <button type="button" id="btnSalvarEmpresa" class="btn-admin-whatsapp" onclick="salvarEmpresaSupabase()">
+                                    <i class="fa-solid fa-floppy-disk"></i> Salvar empresa
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="adminBusinessesList" style="display:flex;flex-direction:column;gap:8px;"></div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -694,6 +762,7 @@
     let businesses = [];
     let approvedReviews = [];
     let pendingReviews = [];
+    let adminAllBusinesses = [];
     let randomFeaturedBusiness = null;
     let scopeMode = 'all';
 
@@ -750,6 +819,30 @@
     function isAssociateLocal(localValue) {
         const norm = String(localValue || '').trim().toUpperCase();
         return norm === 'DO PRÉDIO' || norm === 'ASSOCIADO';
+    }
+
+    function normalizeDriveImageUrl(url) {
+        const raw = String(url || '').trim();
+        if (!raw) return '';
+        if (raw.includes('lh3.googleusercontent.com/d/')) return raw;
+        const matchFile = raw.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
+        if (matchFile && matchFile[1]) return `https://lh3.googleusercontent.com/d/${matchFile[1]}`;
+        const matchId = raw.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+        if (raw.includes('drive.google.com') && matchId && matchId[1]) return `https://lh3.googleusercontent.com/d/${matchId[1]}`;
+        return raw;
+    }
+
+    function previewBizImage() {
+        const normalized = normalizeDriveImageUrl(document.getElementById('bizImagem').value);
+        const img = document.getElementById('bizImagemPreview');
+        if (!normalized) {
+            img.style.display = 'none';
+            img.removeAttribute('src');
+            return;
+        }
+        img.src = normalized;
+        img.style.display = 'block';
+        img.onerror = () => { img.style.display = 'none'; };
     }
 
     async function init() {
@@ -925,12 +1018,15 @@
     function switchAdminTab(tab) {
         document.getElementById('tabClicksBtn').classList.toggle('active', tab === 'clicks');
         document.getElementById('tabReviewsBtn').classList.toggle('active', tab === 'reviews');
+        document.getElementById('tabBusinessesBtn').classList.toggle('active', tab === 'businesses');
         document.getElementById('adminClicksTab').style.display = tab === 'clicks' ? 'flex' : 'none';
         document.getElementById('adminReviewsTab').style.display = tab === 'reviews' ? 'flex' : 'none';
+        document.getElementById('adminBusinessesTab').style.display = tab === 'businesses' ? 'flex' : 'none';
+        if (tab === 'businesses') carregarEmpresasAdmin();
     }
 
     async function carregarDadosAdmin() {
-        await Promise.all([carregarCliquesAdmin(), carregarAvaliacoesPendentes()]);
+        await Promise.all([carregarCliquesAdmin(), carregarAvaliacoesPendentes(), carregarEmpresasAdmin()]);
     }
 
     async function carregarCliquesAdmin() {
@@ -998,6 +1094,167 @@
         await Promise.all([carregarAvaliacoesPendentes(), fetchBusinesses(), fetchApprovedReviews()]);
     }
 
+    // --- CRUD DE EMPRESAS (ADMIN) ---
+    async function carregarEmpresasAdmin() {
+        const { data, error } = await sb
+            .from('negocios')
+            .select('*')
+            .order('nome', { ascending: true });
+        if (error) {
+            showAdminFeedback('Erro ao carregar empresas.');
+            return;
+        }
+        adminAllBusinesses = data || [];
+        renderAdminBusinessesList();
+    }
+
+    function renderAdminBusinessesList() {
+        const term = (document.getElementById('adminBizSearch')?.value || '').toLowerCase().trim();
+        const hoje = new Date().toISOString().slice(0, 10);
+        const list = adminAllBusinesses.filter(b =>
+            !term || [b.nome, b.categoria, b.endereco].some(v => String(v || '').toLowerCase().includes(term))
+        );
+
+        const el = document.getElementById('adminBusinessesList');
+        if (!list.length) {
+            el.innerHTML = '<div style="text-align:center;color:var(--text-light);padding:14px;">Nenhuma empresa encontrada.</div>';
+            return;
+        }
+
+        el.innerHTML = list.map(b => {
+            const venc = b.vencimento || '';
+            const vencido = venc && venc < hoje;
+            return `
+                <div class="review-item">
+                    <div class="review-header">
+                        <div>
+                            <strong>${escapeHtml(b.nome)}</strong>
+                            <span style="font-size:0.72rem;color:var(--text-light);"> • ${escapeHtml(b.categoria || 'Geral')}</span>
+                        </div>
+                        <span class="admin-metric-badge" style="${vencido ? 'background:#fef2f2;color:#dc2626;border-color:#fecaca;' : ''}">
+                            ${vencido ? 'Vencido' : 'Ativo'}: ${escapeHtml(venc || 'Sem data')}
+                        </span>
+                    </div>
+                    <div style="font-size:0.74rem;color:#475569;">
+                        Plano: <strong>${escapeHtml(b.tipo_plano || 'PADRAO')}</strong> • ${escapeHtml(b.endereco || 'Sem endereço')}
+                    </div>
+                    <div style="display:flex;gap:8px;justify-content:flex-end;">
+                        <button type="button" class="btn-admin-secondary" onclick="abrirFormEmpresa(${b.id})">
+                            <i class="fa-solid fa-pen"></i> Editar
+                        </button>
+                        <button type="button" class="btn-admin-danger" onclick="excluirEmpresaSupabase(${b.id}, '${escapeJsSingleQuote(b.nome)}')">
+                            <i class="fa-solid fa-trash"></i> Excluir
+                        </button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function abrirFormEmpresa(id) {
+        const card = document.getElementById('adminBizFormCard');
+        card.style.display = 'flex';
+
+        if (!id) {
+            document.getElementById('adminBizFormTitle').textContent = 'Cadastrar nova empresa';
+            document.getElementById('bizEditId').value = '';
+            document.getElementById('bizNome').value = '';
+            document.getElementById('bizCategoria').value = '';
+            document.getElementById('bizLocal').value = '';
+            document.getElementById('bizTelefone').value = '';
+            document.getElementById('bizInstagram').value = '';
+            document.getElementById('bizSite').value = '';
+            document.getElementById('bizEndereco').value = '';
+            document.getElementById('bizDescricao').value = '';
+            document.getElementById('bizKeywords').value = '';
+            const proxAno = new Date();
+            proxAno.setFullYear(proxAno.getFullYear() + 1);
+            document.getElementById('bizVencimento').value = proxAno.toISOString().slice(0, 10);
+            document.getElementById('bizPlano').value = 'PADRAO';
+            document.getElementById('bizImagem').value = '';
+            previewBizImage();
+            return;
+        }
+
+        const b = adminAllBusinesses.find(x => Number(x.id) === Number(id));
+        if (!b) return;
+
+        document.getElementById('adminBizFormTitle').textContent = `Editando: ${b.nome}`;
+        document.getElementById('bizEditId').value = b.id;
+        document.getElementById('bizNome').value = b.nome || '';
+        document.getElementById('bizCategoria').value = b.categoria || '';
+        document.getElementById('bizLocal').value = b.local || '';
+        document.getElementById('bizTelefone').value = b.telefone || '';
+        document.getElementById('bizInstagram').value = b.instagram || '';
+        document.getElementById('bizSite').value = b.site || '';
+        document.getElementById('bizEndereco').value = b.endereco || '';
+        document.getElementById('bizDescricao').value = b.descricao || '';
+        document.getElementById('bizKeywords').value = b.keywords || '';
+        document.getElementById('bizVencimento').value = b.vencimento || '';
+        document.getElementById('bizPlano').value = b.tipo_plano || 'PADRAO';
+        document.getElementById('bizImagem').value = b.imagem || '';
+        previewBizImage();
+    }
+
+    function fecharFormEmpresa() {
+        document.getElementById('adminBizFormCard').style.display = 'none';
+    }
+
+    async function salvarEmpresaSupabase() {
+        const id = document.getElementById('bizEditId').value;
+        const nome = document.getElementById('bizNome').value.trim();
+        const vencimento = document.getElementById('bizVencimento').value;
+
+        if (!nome) return alert('Informe o nome da empresa.');
+        if (!vencimento) return alert('Informe a data de vencimento.');
+
+        const payload = {
+            nome,
+            categoria: document.getElementById('bizCategoria').value.trim() || null,
+            local: document.getElementById('bizLocal').value || null,
+            telefone: document.getElementById('bizTelefone').value.replace(/\D/g, '') || null,
+            instagram: document.getElementById('bizInstagram').value.trim() || null,
+            site: document.getElementById('bizSite').value.trim() || null,
+            endereco: document.getElementById('bizEndereco').value.trim() || null,
+            descricao: document.getElementById('bizDescricao').value.trim() || null,
+            keywords: document.getElementById('bizKeywords').value.trim() || null,
+            vencimento,
+            tipo_plano: document.getElementById('bizPlano').value || 'PADRAO',
+            imagem: normalizeDriveImageUrl(document.getElementById('bizImagem').value) || null
+        };
+
+        const btn = document.getElementById('btnSalvarEmpresa');
+        btn.disabled = true;
+
+        const query = id
+            ? sb.from('negocios').update(payload).eq('id', Number(id))
+            : sb.from('negocios').insert(payload);
+
+        const { error } = await query;
+        btn.disabled = false;
+
+        if (error) {
+            showAdminFeedback('Erro ao salvar empresa.');
+            return;
+        }
+
+        showAdminFeedback(id ? 'Empresa atualizada!' : 'Empresa cadastrada!');
+        fecharFormEmpresa();
+        await Promise.all([carregarEmpresasAdmin(), fetchBusinesses()]);
+    }
+
+    async function excluirEmpresaSupabase(id, nome) {
+        if (!confirm(`Excluir "${nome}"?`)) return;
+        const { error } = await sb.from('negocios').delete().eq('id', Number(id));
+        if (error) {
+            showAdminFeedback('Erro ao excluir empresa.');
+            return;
+        }
+        showAdminFeedback('Empresa excluída.');
+        await Promise.all([carregarEmpresasAdmin(), fetchBusinesses()]);
+    }
+
+    // --- RAIO-X ---
     function preencherFiltroEmpresasRaioX() {
         const select = document.getElementById('filtroEmpresa');
         const atual = select.value;
