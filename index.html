@@ -732,12 +732,31 @@
     <div id="installModal" class="modal-overlay" onclick="if(event.target.id==='installModal') fecharModalInstalacao()">
         <div class="modal-content" onclick="event.stopPropagation()">
             <div class="modal-header">
-                <div class="modal-title">Salvar na tela inicial</div>
+                <div class="modal-title">📱 Salvar na tela inicial</div>
                 <button class="modal-close" onclick="fecharModalInstalacao()"><i class="fa-solid fa-xmark"></i></button>
             </div>
-            <div class="modal-body" style="font-size:0.83rem;">
-                <p><strong>iPhone/Safari:</strong> Compartilhar → Adicionar à Tela de Início.</p>
-                <p><strong>Android/Chrome:</strong> Menu (⋮) → Adicionar à tela inicial.</p>
+            <div class="modal-body" style="gap:12px;">
+                <p style="font-size:0.82rem;color:var(--text-light);text-align:center;line-height:1.45;">
+                    Tenha o <strong>Virando a Rua • Parque Rio Branco</strong> sempre à mão como um aplicativo, sem precisar baixar nada da loja.
+                </p>
+
+                <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;font-size:0.82rem;line-height:1.45;">
+                    <div style="font-weight:800;color:#0f172a;margin-bottom:2px;">
+                        <i class="fa-brands fa-apple"></i> No iPhone / iPad (Safari)
+                    </div>
+                    <p><strong>1.</strong> Toque no botão <strong>Compartilhar</strong> <i class="fa-solid fa-arrow-up-from-bracket"></i> (quadrado com seta para cima).</p>
+                    <p><strong>2.</strong> Role para baixo e toque em <strong>Adicionar à Tela de Início</strong>.</p>
+                    <p><strong>3.</strong> Confirme em <strong>Adicionar</strong> no canto superior direito.</p>
+                </div>
+
+                <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;font-size:0.82rem;line-height:1.45;">
+                    <div style="font-weight:800;color:#0f172a;margin-bottom:2px;">
+                        <i class="fa-brands fa-android" style="color:#16a34a;"></i> No Android (Chrome)
+                    </div>
+                    <p><strong>1.</strong> Toque no menu de <strong>três pontos</strong> <i class="fa-solid fa-ellipsis-vertical"></i> no canto superior direito.</p>
+                    <p><strong>2.</strong> Toque em <strong>Adicionar à tela inicial</strong> ou <strong>Instalar aplicativo</strong>.</p>
+                    <p><strong>3.</strong> Confirme em <strong>Instalar</strong> ou <strong>Adicionar</strong>.</p>
+                </div>
             </div>
         </div>
     </div>
