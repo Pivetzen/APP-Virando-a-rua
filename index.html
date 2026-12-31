@@ -1,0 +1,1224 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Virando a Rua • Parque Rio Branco</title>
+
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f2942">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Virando a Rua • Parque Rio Branco">
+    <link rel="apple-touch-icon" href="https://cdn.pixabay.com/photo/2017/10/06/20/37/feedback-2824577_1280.png">
+    <link rel="icon" type="image/png" href="https://cdn.pixabay.com/photo/2017/10/06/20/37/feedback-2824577_1280.png">
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        :root {
+            --primary: #0f2942;
+            --primary-hover: #173a5e;
+            --accent: #f97316;
+            --accent-hover: #ea580c;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text: #1e293b;
+            --text-light: #64748b;
+            --success: #16a34a;
+            --tag-bg: #ffedd5;
+            --tag-text: #c2410c;
+            --featured-bg: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%);
+            --featured-border: #fdba74;
+            --star-color: #f59e0b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            position: fixed;
+            background-color: var(--bg);
+            color: var(--text);
+            touch-action: pan-x pan-y;
+        }
+
+        .app-layout {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            height: 100dvh;
+            width: 100vw;
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+
+        .main-content {
+            flex: 1;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            padding: 16px 8px 24px 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        header {
+            width: 100%;
+            max-width: 1100px;
+            text-align: center;
+            margin-bottom: 16px;
+        }
+
+        .region-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #ffedd5;
+            color: #c2410c;
+            border: 1px solid #fdba74;
+            font-size: 0.7rem;
+            font-weight: 800;
+            letter-spacing: 0.4px;
+            text-transform: uppercase;
+            padding: 4px 10px;
+            border-radius: 999px;
+            margin-bottom: 6px;
+        }
+
+        header h1 {
+            font-size: 1.55rem;
+            color: var(--primary);
+            margin-bottom: 4px;
+            letter-spacing: -0.02em;
+        }
+
+        header h1 span { color: var(--accent); }
+
+        header p {
+            color: var(--text-light);
+            font-size: 0.85rem;
+            margin-bottom: 12px;
+        }
+
+        .header-actions {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-register {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+            color: #ffffff;
+            font-size: 0.85rem;
+            font-weight: 700;
+            padding: 10px 18px;
+            border-radius: 25px;
+            text-decoration: none;
+            box-shadow: 0 4px 10px rgba(249, 115, 22, 0.25);
+        }
+
+        .btn-install-guide {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            background-color: #ffffff;
+            color: var(--primary);
+            border: 1.5px solid #cbd5e1;
+            font-size: 0.82rem;
+            font-weight: 700;
+            padding: 9px 15px;
+            border-radius: 25px;
+            cursor: pointer;
+        }
+
+        .rating-container {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 6px;
+            font-size: 0.75rem;
+            color: var(--text-light);
+        }
+
+        .stars { display: inline-flex; position: relative; font-size: 0.8rem; }
+        .stars-empty { display: flex; color: #cbd5e1; gap: 2px; }
+        .stars-fill {
+            display: flex;
+            position: absolute;
+            top: 0;
+            left: 0;
+            white-space: nowrap;
+            overflow: hidden;
+            color: var(--star-color);
+            gap: 2px;
+        }
+        .rating-score { font-weight: 700; color: var(--text); }
+        .rating-count-btn {
+            background: none;
+            border: none;
+            color: var(--primary);
+            font-weight: 600;
+            cursor: pointer;
+            padding: 0;
+            font-size: 0.75rem;
+            text-decoration: underline;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(3px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+            padding: 14px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease;
+        }
+
+        .modal-overlay.active { opacity: 1; pointer-events: auto; }
+
+        .modal-content {
+            background: var(--card-bg);
+            width: 100%;
+            max-width: 460px;
+            border-radius: 16px;
+            box-shadow: 0 20px 35px -10px rgba(15, 23, 42, 0.3);
+            display: flex;
+            flex-direction: column;
+            max-height: 90vh;
+            overflow: hidden;
+        }
+
+        .modal-content.modal-lg { max-width: 640px; }
+
+        .modal-header {
+            padding: 14px 18px;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: linear-gradient(135deg, #f8fafc 0%, #fff7ed 100%);
+        }
+
+        .modal-title { font-size: 0.98rem; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 8px; }
+        .modal-close {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            width: 30px;
+            height: 30px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-body {
+            padding: 16px 18px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .admin-tabs {
+            display: flex;
+            gap: 8px;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 10px;
+            flex-wrap: wrap;
+        }
+
+        .admin-tab-btn {
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+            color: #334155;
+            border-radius: 9px;
+            padding: 7px 12px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .admin-tab-btn.active {
+            background: var(--primary);
+            color: #ffffff;
+            border-color: var(--primary);
+        }
+
+        .pending-badge {
+            background: #ef4444;
+            color: #fff;
+            font-size: 0.68rem;
+            padding: 1px 6px;
+            border-radius: 999px;
+        }
+
+        .review-item {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 10px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .review-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+        .review-stars { color: var(--star-color); font-size: 0.75rem; }
+        .review-date { font-size: 0.68rem; color: var(--text-light); }
+        .review-comment { font-size: 0.8rem; color: var(--text); word-break: break-word; }
+
+        .admin-auth-box { display: flex; flex-direction: column; gap: 10px; }
+        .admin-input, .admin-textarea {
+            width: 100%;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            padding: 10px 12px;
+            font-size: 0.85rem;
+            color: var(--text);
+            outline: none;
+            background: #fff;
+        }
+        .admin-textarea { min-height: 84px; resize: vertical; }
+
+        .admin-panel { display: none; flex-direction: column; gap: 14px; }
+        .admin-filters-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px; }
+        .admin-filters-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
+        @media (min-width: 540px) { .admin-filters-grid { grid-template-columns: 1.45fr 1fr 1fr; } }
+
+        .admin-summary-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+        .admin-stat-card { background: #ffffff; border: 1px solid #fed7aa; border-radius: 12px; padding: 11px 13px; }
+        .admin-stat-label { font-size: 0.68rem; color: #64748b; text-transform: uppercase; font-weight: 700; }
+        .admin-stat-value { font-size: 1.25rem; font-weight: 800; color: var(--primary); margin-top: 2px; }
+        .admin-stat-sub { font-size: 0.72rem; color: #475569; margin-top: 2px; }
+
+        .admin-toolbar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; }
+        .admin-toolbar-group { display: flex; flex-wrap: wrap; gap: 8px; }
+
+        .btn-admin-primary {
+            background-color: var(--primary); color: #fff; border: none; border-radius: 9px;
+            padding: 9px 13px; font-size: 0.8rem; font-weight: 700; cursor: pointer;
+            display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+        }
+        .btn-admin-whatsapp {
+            background-color: #16a34a; color: #fff; border: none; border-radius: 9px;
+            padding: 8px 13px; font-size: 0.78rem; font-weight: 700; cursor: pointer;
+            display: inline-flex; align-items: center; gap: 6px;
+        }
+        .btn-admin-danger {
+            background-color: #dc2626; color: #fff; border: none; border-radius: 8px;
+            padding: 6px 10px; font-size: 0.75rem; font-weight: 700; cursor: pointer;
+            display: inline-flex; align-items: center; gap: 5px;
+        }
+        .btn-admin-secondary {
+            background-color: #fff; color: #334155; border: 1px solid #cbd5e1; border-radius: 9px;
+            padding: 8px 12px; font-size: 0.78rem; font-weight: 600; cursor: pointer;
+            display: inline-flex; align-items: center; gap: 6px;
+        }
+
+        .admin-feedback {
+            font-size: 0.75rem; color: #15803d; background: #f0fdf4; border: 1px solid #bbf7d0;
+            border-radius: 8px; padding: 7px 10px; font-weight: 600; display: none;
+        }
+        .admin-error-msg { font-size: 0.78rem; color: #dc2626; font-weight: 600; }
+
+        .admin-metric-list { display: flex; flex-direction: column; gap: 8px; }
+        .admin-metric-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 11px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+        .admin-metric-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+        .admin-metric-title { font-size: 0.82rem; font-weight: 700; color: #0f172a; display: flex; align-items: center; gap: 7px; }
+        .admin-metric-badge { background: #fff7ed; color: #c2410c; border: 1px solid #fdba74; font-size: 0.72rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; }
+        .admin-progress-track { width: 100%; height: 6px; background: #f1f5f9; border-radius: 999px; overflow: hidden; }
+        .admin-progress-fill { height: 100%; border-radius: 999px; }
+
+        .star-picker { display: flex; gap: 8px; font-size: 1.5rem; }
+        .star-picker button { background: none; border: none; cursor: pointer; color: #cbd5e1; transition: transform 0.12s; }
+        .star-picker button.active { color: var(--star-color); transform: scale(1.08); }
+
+        .featured-container { width: 100%; max-width: 1100px; margin-bottom: 16px; display: none; }
+        .featured-card { background: var(--featured-bg); border: 2px solid var(--featured-border); border-radius: 12px; padding: 12px; }
+        .featured-badge { display: inline-flex; align-items: center; gap: 6px; background: var(--primary); color: white; padding: 3px 10px; border-radius: 20px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; margin-bottom: 10px; }
+        .featured-body { display: flex; flex-direction: row; align-items: flex-start; gap: 10px; }
+        .featured-img { width: 110px; height: 110px; object-fit: cover; border-radius: 8px; background-color: #cbd5e1; flex-shrink: 0; }
+        @media (min-width: 640px) { .featured-img { width: 180px; height: 140px; } }
+        @media (min-width: 768px) { .featured-img { width: 240px; height: 160px; } .featured-card { padding: 16px; } }
+        .featured-details { flex-grow: 1; display: flex; flex-direction: column; justify-content: space-between; min-width: 0; }
+
+        .search-container { width: 100%; max-width: 1100px; display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+        .search-row-top { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+        @media (min-width: 640px) { .search-row-top { flex-direction: row; align-items: center; } }
+        .search-input, .filter-select { width: 100%; padding: 10px; font-size: 0.85rem; border: 1px solid #cbd5e1; border-radius: 8px; background-color: var(--card-bg); outline: none; }
+
+        .scope-switch-wrapper { display: flex; align-items: center; justify-content: space-between; background-color: #e2e8f0; padding: 3px; border-radius: 10px; gap: 4px; width: 100%; }
+        @media (min-width: 640px) { .scope-switch-wrapper { width: auto; min-width: 270px; } }
+        .scope-option { flex: 1; border: none; background: transparent; color: #475569; font-size: 0.78rem; font-weight: 700; padding: 7px 12px; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+        .scope-option.active-all { background-color: #ffffff; color: var(--primary); }
+        .scope-option.active-building { background-color: var(--accent); color: #ffffff; }
+
+        .business-list { width: 100%; max-width: 1100px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+        @media (min-width: 640px) { .business-list { grid-template-columns: repeat(3, 1fr); gap: 16px; } }
+        @media (min-width: 1024px) { .business-list { grid-template-columns: repeat(4, 1fr); gap: 20px; } }
+
+        .card { background: var(--card-bg); border-radius: 10px; overflow: hidden; box-shadow: 0 2px 4px rgba(0,0,0,0.04); display: flex; flex-direction: column; justify-content: space-between; border: 1px solid #e2e8f0; }
+        .card-img { width: 100%; height: 110px; object-fit: cover; background-color: #e2e8f0; }
+        @media (min-width: 640px) { .card-img { height: 150px; } }
+        .card-content { padding: 10px; flex-grow: 1; }
+        .card-header-tags { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; flex-wrap: wrap; gap: 2px; }
+        .card-category { font-size: 0.65rem; text-transform: uppercase; font-weight: 700; color: var(--primary); }
+        .tag-building { background-color: var(--tag-bg); color: var(--tag-text); font-size: 0.6rem; font-weight: 700; padding: 1px 5px; border-radius: 4px; }
+        .card-title { font-size: 0.95rem; font-weight: 700; margin-bottom: 4px; }
+        .card-description { font-size: 0.75rem; color: var(--text-light); margin-bottom: 8px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+        .card-info { font-size: 0.72rem; margin-bottom: 6px; border-top: 1px solid rgba(0,0,0,0.05); padding-top: 6px; }
+        .card-actions { display: flex; flex-direction: column; gap: 6px; padding: 0 10px 10px 10px; }
+        .social-actions { display: flex; gap: 4px; width: 100%; }
+        .btn { padding: 6px 8px; border-radius: 6px; border: none; font-size: 0.75rem; font-weight: 600; cursor: pointer; text-align: center; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+        .social-actions .btn { flex: 1; padding: 6px 4px; font-size: 0.7rem; }
+        .btn-contact { background-color: #25d366; color: white; }
+        .btn-insta { background-color: #e1306c; color: white; }
+        .btn-site { background-color: #4f46e5; color: white; }
+        .btn-row-secondary { display: flex; gap: 4px; width: 100%; }
+        .btn-share { flex: 1; background-color: var(--success); color: white; font-size: 0.72rem; }
+        .btn-rate { flex: 1; background-color: #f59e0b; color: white; font-size: 0.72rem; }
+        .status-message { text-align: center; padding: 30px; font-size: 0.9rem; color: var(--text-light); grid-column: 1 / -1; }
+
+        .compact-footer {
+            flex-shrink: 0; width: 100%; background-color: #ffffff; border-top: 1px solid #cbd5e1;
+            padding: 8px 14px; padding-bottom: calc(8px + env(safe-area-inset-bottom, 6px));
+            display: flex; align-items: center; justify-content: space-between; gap: 8px; z-index: 9999;
+        }
+        .footer-brand { font-size: 0.72rem; color: var(--text-light); }
+        .footer-brand a { color: var(--primary); font-weight: 700; text-decoration: none; }
+        .footer-actions { display: flex; align-items: center; gap: 6px; }
+        .btn-open-admin { background-color: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; padding: 6px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 700; cursor: pointer; }
+        .btn-open-donate { background-color: #fef2f2; color: #dc2626; border: 1px solid #fecaca; padding: 6px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 700; cursor: pointer; }
+
+        .donation-subtitle { font-size: 0.8rem; color: var(--text-light); text-align: center; }
+        .donation-controls { display: flex; align-items: center; gap: 8px; }
+        .donation-input { width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; padding: 9px 12px; font-size: 0.85rem; font-weight: 600; text-align: center; }
+        .btn-pix { background-color: #059669; color: white; font-weight: 600; padding: 9px 14px; border-radius: 8px; border: none; font-size: 0.82rem; cursor: pointer; white-space: nowrap; }
+        .pix-success-msg { font-size: 0.72rem; color: #059669; font-weight: 600; text-align: center; display: none; }
+        .infinitepay-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+        .btn-infinitepay { display: flex; flex-direction: column; align-items: center; padding: 8px 4px; background-color: #00D632; color: #000; font-weight: 600; border-radius: 8px; text-decoration: none; }
+        .btn-infinitepay .label-doar { font-size: 0.6rem; text-transform: uppercase; }
+        .btn-infinitepay .label-valor { font-size: 0.82rem; font-weight: 800; }
+        .owner-preview-box { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+        .owner-preview-text { background: #fff; border: 1px solid #e2e8f0; border-radius: 9px; padding: 10px 12px; font-size: 0.78rem; white-space: pre-line; }
+    </style>
+</head>
+<body>
+    <div class="app-layout">
+        <div class="main-content" id="mainContent">
+            <header>
+                <div class="region-pill"><i class="fa-solid fa-location-dot"></i> Parque Rio Branco</div>
+                <h1>Virando a <span>Rua</span></h1>
+                <p>Encontre e recomende os melhores negócios locais do Parque Rio Branco</p>
+                <div class="header-actions">
+                    <a href="https://wa.me/5585987804628?text=Ol%C3%A1!%20Gostaria%20de%20saber%20os%20planos%20para%20cadastrar%20minha%20empresa%20no%20Virando%20a%20Rua%20(Parque%20Rio%20Branco)."
+                       target="_blank" rel="noopener noreferrer" class="btn-register">
+                       <i class="fa-solid fa-plus-circle"></i> Divulgar minha empresa
+                    </a>
+                    <button type="button" class="btn-install-guide" onclick="abrirModalInstalacao()">
+                        <i class="fa-solid fa-mobile-screen-button"></i> Salvar na tela inicial
+                    </button>
+                </div>
+            </header>
+
+            <div id="featuredContainer" class="featured-container">
+                <div class="featured-card">
+                    <div class="featured-badge">✨ Destaque da Região</div>
+                    <div id="featuredContent" class="featured-body"></div>
+                </div>
+            </div>
+
+            <div class="search-container">
+                <div class="search-row-top">
+                    <input type="text" id="searchInput" class="search-input" placeholder="Buscar por nome, serviço ou palavra-chave...">
+                    <select id="categoryFilter" class="filter-select">
+                        <option value="todos">Todos os ramos/categorias</option>
+                    </select>
+                </div>
+                <div class="scope-switch-wrapper">
+                    <button type="button" id="optAll" class="scope-option active-all" onclick="setScopeFilter('all')">
+                        <i class="fa-solid fa-globe"></i> Ver todos
+                    </button>
+                    <button type="button" id="optBuilding" class="scope-option" onclick="setScopeFilter('building')">
+                        <i class="fa-solid fa-building"></i> Apenas associados
+                    </button>
+                </div>
+            </div>
+
+            <main id="businessList" class="business-list">
+                <div class="status-message">Carregando catálogo de parceiros...</div>
+            </main>
+        </div>
+
+        <footer class="compact-footer">
+            <span class="footer-brand">
+                <a href="https://virandoarua.com.br/" target="_blank" rel="noopener noreferrer">Virando a Rua</a> • Parque Rio Branco © 2026
+            </span>
+            <div class="footer-actions">
+                <button type="button" class="btn-open-admin" onclick="abrirModalAdmin()" title="Painel Admin">📊</button>
+                <button type="button" class="btn-open-donate" onclick="abrirModalDoacao()">
+                    <i class="fa-solid fa-heart"></i> Apoiar o app
+                </button>
+            </div>
+        </footer>
+    </div>
+
+    <!-- MODAL AVALIAR (SUBSTITUI O GOOGLE FORMS) -->
+    <div id="rateModal" class="modal-overlay" onclick="if(event.target.id==='rateModal') fecharModalRate()">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <div class="modal-title" id="rateModalTitle">⭐ Avaliar empresa</div>
+                <button class="modal-close" onclick="fecharModalRate()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <p style="font-size:0.8rem;color:var(--text-light);">
+                    Sua avaliação ficará <strong>pendente de aprovação</strong> e aparecerá no catálogo assim que o administrador aprovar.
+                </p>
+                <input type="text" id="rateNomeInput" class="admin-input" placeholder="Seu nome (opcional — ex.: Ana Paula)">
+                <div>
+                    <div style="font-size:0.78rem;font-weight:700;margin-bottom:4px;">Sua nota:</div>
+                    <div class="star-picker" id="starPicker">
+                        <button type="button" data-val="1" onclick="setRatingValue(1)">★</button>
+                        <button type="button" data-val="2" onclick="setRatingValue(2)">★</button>
+                        <button type="button" data-val="3" onclick="setRatingValue(3)">★</button>
+                        <button type="button" data-val="4" onclick="setRatingValue(4)">★</button>
+                        <button type="button" data-val="5" onclick="setRatingValue(5)">★</button>
+                    </div>
+                </div>
+                <textarea id="rateComentarioInput" class="admin-textarea" placeholder="Conte como foi sua experiência (opcional)..."></textarea>
+                <button type="button" id="btnSubmitReview" class="btn-admin-primary" onclick="enviarAvaliacaoSupabase()">
+                    <i class="fa-solid fa-paper-plane"></i> Enviar para aprovação
+                </button>
+                <div id="rateFeedback" class="admin-feedback"></div>
+                <div id="rateError" class="admin-error-msg"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL ADMIN (SUPABASE AUTH: RAIO-X + MODERAÇÃO DE AVALIAÇÕES) -->
+    <div id="adminModal" class="modal-overlay" onclick="if(event.target.id==='adminModal') fecharModalAdmin()">
+        <div class="modal-content modal-lg" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <div class="modal-title">📊 Painel Admin • Virando a Rua</div>
+                <button class="modal-close" onclick="fecharModalAdmin()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <div id="adminAuthBox" class="admin-auth-box">
+                    <p style="font-size:0.82rem;color:var(--text-light);">
+                        Entre com sua conta de administrador do Supabase para ver cliques e aprovar avaliações.
+                    </p>
+                    <input type="email" id="adminEmailInput" class="admin-input" placeholder="E-mail do admin">
+                    <input type="password" id="adminPasswordInput" class="admin-input" placeholder="Senha" onkeydown="if(event.key==='Enter') autenticarAdminSupabase()">
+                    <button type="button" id="btnAdminLogin" class="btn-admin-primary" onclick="autenticarAdminSupabase()">
+                        <i class="fa-solid fa-lock-open"></i> Entrar
+                    </button>
+                    <div id="adminAuthError" class="admin-error-msg"></div>
+                </div>
+
+                <div id="adminPanelBox" class="admin-panel">
+                    <div class="admin-tabs">
+                        <button type="button" id="tabClicksBtn" class="admin-tab-btn active" onclick="switchAdminTab('clicks')">
+                            <i class="fa-solid fa-chart-simple"></i> Raio-X de Cliques
+                        </button>
+                        <button type="button" id="tabReviewsBtn" class="admin-tab-btn" onclick="switchAdminTab('reviews')">
+                            <i class="fa-solid fa-star-half-stroke"></i> Avaliações Pendentes <span id="pendingReviewsCount" class="pending-badge">0</span>
+                        </button>
+                        <button type="button" class="btn-admin-secondary" style="margin-left:auto;" onclick="sairAdminSupabase()">
+                            <i class="fa-solid fa-right-from-bracket"></i> Sair
+                        </button>
+                    </div>
+
+                    <div id="adminFeedback" class="admin-feedback"></div>
+
+                    <!-- ABA 1: CLIQUES -->
+                    <div id="adminClicksTab" style="display:flex;flex-direction:column;gap:12px;">
+                        <div class="admin-filters-card">
+                            <div class="admin-filters-grid">
+                                <select id="filtroEmpresa" class="filter-select" onchange="renderizarRelatorioRaioX()">
+                                    <option value="todas">Todas as empresas</option>
+                                </select>
+                                <select id="filtroBotao" class="filter-select" onchange="renderizarRelatorioRaioX()">
+                                    <option value="todos">Todos os botões</option>
+                                    <option value="whatsapp">Whats</option>
+                                    <option value="insta">Insta</option>
+                                    <option value="site">Site</option>
+                                    <option value="indicar">Indicar</option>
+                                    <option value="avaliar">Avaliar</option>
+                                </select>
+                                <select id="filtroPeriodo" class="filter-select" onchange="renderizarRelatorioRaioX()">
+                                    <option value="30">Últimos 30 dias</option>
+                                    <option value="7">Últimos 7 dias</option>
+                                    <option value="1">Hoje</option>
+                                    <option value="tudo">Todo o período</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="admin-summary-grid">
+                            <div class="admin-stat-card">
+                                <div class="admin-stat-label">Cliques no filtro</div>
+                                <div class="admin-stat-value" id="adminTotalClicks">0</div>
+                                <div class="admin-stat-sub" id="adminPeriodLabel">Últimos 30 dias</div>
+                            </div>
+                            <div class="admin-stat-card">
+                                <div class="admin-stat-label">Botão destaque</div>
+                                <div class="admin-stat-value" id="adminTopButton">—</div>
+                                <div class="admin-stat-sub" id="adminTopButtonSub">Sem dados</div>
+                            </div>
+                        </div>
+
+                        <div class="admin-toolbar">
+                            <button type="button" class="btn-admin-secondary" onclick="carregarDadosAdmin()">
+                                <i class="fa-solid fa-rotate"></i> Atualizar
+                            </button>
+                            <div class="admin-toolbar-group">
+                                <button type="button" class="btn-admin-secondary" onclick="copiarTextoSeguro(simpleReportText, 'Linhas copiadas!')">
+                                    <i class="fa-regular fa-copy"></i> Copiar linhas
+                                </button>
+                                <button type="button" class="btn-admin-whatsapp" onclick="copiarTextoSeguro(ownerReportText, 'Relatório copiado!')">
+                                    <i class="fa-brands fa-whatsapp"></i> Copiar para o dono
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="listaMetricasVisual" class="admin-metric-list"></div>
+                        <div id="ownerPreviewBox" class="owner-preview-box" style="display:none;">
+                            <div id="ownerPreviewText" class="owner-preview-text"></div>
+                        </div>
+                    </div>
+
+                    <!-- ABA 2: MODERAÇÃO DE AVALIAÇÕES -->
+                    <div id="adminReviewsTab" style="display:none;flex-direction:column;gap:10px;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;">
+                            <span style="font-size:0.82rem;font-weight:700;">Aguardando sua aprovação</span>
+                            <button type="button" class="btn-admin-secondary" onclick="carregarAvaliacoesPendentes()">
+                                <i class="fa-solid fa-rotate"></i> Atualizar
+                            </button>
+                        </div>
+                        <div id="pendingReviewsList" style="display:flex;flex-direction:column;gap:8px;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL AVALIAÇÕES PÚBLICAS -->
+    <div id="reviewsModal" class="modal-overlay" onclick="if(event.target.id==='reviewsModal') fecharModalReviews()">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <div class="modal-title" id="modalBusinessName">Avaliações</div>
+                <button class="modal-close" onclick="fecharModalReviews()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body" id="modalReviewsList"></div>
+        </div>
+    </div>
+
+    <!-- MODAL INSTALAÇÃO -->
+    <div id="installModal" class="modal-overlay" onclick="if(event.target.id==='installModal') fecharModalInstalacao()">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <div class="modal-title">Salvar na tela inicial</div>
+                <button class="modal-close" onclick="fecharModalInstalacao()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body" style="font-size:0.83rem;">
+                <p><strong>iPhone/Safari:</strong> Compartilhar → Adicionar à Tela de Início.</p>
+                <p><strong>Android/Chrome:</strong> Menu (⋮) → Adicionar à tela inicial.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DOAÇÃO -->
+    <div id="donateModal" class="modal-overlay" onclick="if(event.target.id==='donateModal') fecharModalDoacao()">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <div class="modal-title"><i class="fa-solid fa-heart" style="color:#ef4444;"></i> Apoie o Virando a Rua</div>
+                <button class="modal-close" onclick="fecharModalDoacao()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <p class="donation-subtitle">Contribua via Pix ou InfinitePay para manter o guia gratuito.</p>
+                <div class="donation-controls">
+                    <input type="text" id="inputValorDoacao" value="Digite um valor..." inputmode="decimal" oninput="mascaraMoeda(this)" class="donation-input">
+                    <button onclick="gerarECopiarPixDoacao()" class="btn-pix"><i class="fa-regular fa-copy"></i> Copiar Pix</button>
+                </div>
+                <p id="msgSucessoPix" class="pix-success-msg">Código Pix copiado!</p>
+                <div class="infinitepay-grid">
+                    <a href="https://link.infinitepay.io/matheusmaia_32/VC1BLUEtSQ-sTlL5IePTQ-10,00" target="_blank" rel="noopener noreferrer" class="btn-infinitepay"><span class="label-doar">Doar</span><span class="label-valor">R$ 10</span></a>
+                    <a href="https://link.infinitepay.io/matheusmaia_32/VC1DLUMtSQ-xL8lVxgLO0-50,00" target="_blank" rel="noopener noreferrer" class="btn-infinitepay"><span class="label-doar">Doar</span><span class="label-valor">R$ 50</span></a>
+                    <a href="https://link.infinitepay.io/matheusmaia_32/VC1DLUMtSQ-7uZQXCY1fs-100,00" target="_blank" rel="noopener noreferrer" class="btn-infinitepay"><span class="label-doar">Doar</span><span class="label-valor">R$ 100</span></a>
+                    <a href="https://link.infinitepay.io/matheusmaia_32/VC1DLUMtSQ-FoXoBv2yil-200,00" target="_blank" rel="noopener noreferrer" class="btn-infinitepay"><span class="label-doar">Doar</span><span class="label-valor">R$ 200</span></a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script>
+    // --- CONFIGURAÇÃO SUPABASE ---
+    const SUPABASE_URL = 'https://oreieutngrwbqideabws.supabase.co/rest/v1/';
+    const SUPABASE_ANON_KEY = 'sb_publishable_DtBF4xRfBS35KxDXtxgIOA_lZEL0APG';
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const REGION_NAME = 'Parque Rio Branco';
+    const REGION_URL = 'https://parqueriobranco.virandoarua.com.br/';
+    const CHAVE_PIX_RECEPTOR = 'matheuzzu@hotmail.com';
+    const NOME_RECEPTOR = 'MATHEUS ARRUDA MAIA';
+    const CIDADE_RECEPTOR = 'FORTALEZA';
+
+    let businesses = [];
+    let approvedReviews = [];
+    let pendingReviews = [];
+    let randomFeaturedBusiness = null;
+    let scopeMode = 'all';
+
+    let rateTargetBiz = null;
+    let selectedRating = 5;
+
+    let adminClicksData = [];
+    let simpleReportText = '';
+    let ownerReportText = '';
+
+    const BUTTON_META = {
+        whatsapp: { label: 'WhatsApp', short: 'whatsapp', icon: 'fa-brands fa-whatsapp', color: '#16a34a' },
+        insta: { label: 'Instagram', short: 'insta', icon: 'fa-brands fa-instagram', color: '#e1306c' },
+        site: { label: 'Site', short: 'site', icon: 'fa-solid fa-globe', color: '#4f46e5' },
+        indicar: { label: 'Indicar', short: 'indicar', icon: 'fa-solid fa-share-nodes', color: '#059669' },
+        avaliar: { label: 'Avaliar', short: 'avaliar', icon: 'fa-solid fa-star', color: '#f59e0b' }
+    };
+
+    function escapeHtml(value) {
+        return String(value ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    }
+    function escapeJsSingleQuote(str) {
+        return String(str || '').replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+    }
+    function formatClickWord(n) { return n === 1 ? 'clique' : 'cliques'; }
+
+    function formatPhone(phone) {
+        if (!phone) return 'Não informado';
+        const digits = String(phone).replace(/\D/g, '');
+        if (digits.length === 13) return `+${digits.slice(0,2)} (${digits.slice(2,4)}) ${digits.slice(4,9)}-${digits.slice(9)}`;
+        if (digits.length === 12) return `+${digits.slice(0,2)} (${digits.slice(2,4)}) ${digits.slice(4,8)}-${digits.slice(8)}`;
+        return phone;
+    }
+    function formatInstagramUrl(insta) {
+        if (!insta) return '';
+        const clean = String(insta).trim();
+        if (/^https?:\/\//i.test(clean)) return clean;
+        return `https://instagram.com/${encodeURIComponent(clean.replace(/^@/, ''))}`;
+    }
+    function formatWebsiteUrl(site) {
+        if (!site) return '';
+        const clean = String(site).trim();
+        return /^https?:\/\//i.test(clean) ? clean : `https://${clean}`;
+    }
+    function getShareWhatsappUrl(biz) {
+        let msg = `Olá! Quero te indicar este serviço que encontrei no Virando a Rua (${REGION_NAME}):\n📌 *${biz.Nome}*\n`;
+        if (biz.Categoria) msg += `🏷️ Ramo: ${biz.Categoria}\n`;
+        if (biz.Descricao) msg += `📝 ${biz.Descricao}\n`;
+        if (biz.Telefone) msg += `📞 Contato: ${formatPhone(biz.Telefone)}\n`;
+        if (biz.Endereco) msg += `📍 Endereço: ${biz.Endereco}\n`;
+        msg += `\n👉 *Virando a Rua • ${REGION_NAME}*\n${REGION_URL}`;
+        return `https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`;
+    }
+    function isAssociateLocal(localValue) {
+        const norm = String(localValue || '').trim().toUpperCase();
+        return norm === 'DO PRÉDIO' || norm === 'ASSOCIADO';
+    }
+
+    async function init() {
+        await Promise.all([fetchBusinesses(), fetchApprovedReviews()]);
+        const { data: { session } } = await sb.auth.getSession();
+        if (session) {
+            showAdminPanel();
+            await carregarDadosAdmin();
+        }
+    }
+
+    async function fetchBusinesses() {
+        const { data, error } = await sb.from('negocios_publico').select('*');
+        if (error) {
+            console.error(error);
+            document.getElementById('businessList').innerHTML = '<div class="status-message">Erro ao carregar negócios.</div>';
+            return;
+        }
+        businesses = (data || []).map(row => ({
+            id: row.id,
+            Nome: row.nome || '',
+            Categoria: row.categoria || '',
+            Telefone: row.telefone || '',
+            Instagram: row.instagram || '',
+            Site: row.site || '',
+            Endereco: row.endereco || '',
+            Descricao: row.descricao || '',
+            Imagem: row.imagem || '',
+            Local: row.local || '',
+            PalavrasChave: row.keywords || '',
+            MediaAvaliacoes: Number(row.media_avaliacoes || 0),
+            TotalAvaliacoes: Number(row.total_avaliacoes || 0),
+            IsFeatured: String(row.tipo_plano || '').trim().toUpperCase() === 'DESTAQUE'
+        }));
+
+        if (businesses.length > 0 && !randomFeaturedBusiness) {
+            const pool = businesses.filter(b => b.IsFeatured);
+            const source = pool.length > 0 ? pool : businesses;
+            randomFeaturedBusiness = source[Math.floor(Math.random() * source.length)];
+        }
+        populateFilters();
+        renderBusinesses();
+    }
+
+    async function fetchApprovedReviews() {
+        const { data, error } = await sb
+            .from('avaliacoes')
+            .select('id, negocio_id, nome_avaliador, nota, comentario, created_at')
+            .eq('status', 'aprovada')
+            .order('created_at', { ascending: false });
+        if (!error) approvedReviews = data || [];
+    }
+
+    async function registrarClique(biz, botao, origem = 'catalogo') {
+        await sb.from('cliques').insert({
+            negocio_id: biz?.id ? Number(biz.id) : null,
+            empresa: biz?.Nome || '',
+            botao,
+            origem
+        });
+    }
+
+    function handleCardClickById(bizId, bizName, botao, origem) {
+        const found = businesses.find(b => String(b.id) === String(bizId)) || { id: bizId, Nome: bizName };
+        registrarClique(found, botao, origem);
+    }
+
+    // --- AVALIAÇÃO NATIVA (PENDENTE DE APROVAÇÃO) ---
+    function abrirModalRate(bizId, bizName) {
+        rateTargetBiz = { id: bizId, Nome: bizName };
+        document.getElementById('rateModalTitle').textContent = `⭐ Avaliar ${bizName}`;
+        document.getElementById('rateNomeInput').value = '';
+        document.getElementById('rateComentarioInput').value = '';
+        document.getElementById('rateFeedback').style.display = 'none';
+        document.getElementById('rateError').textContent = '';
+        setRatingValue(5);
+        document.getElementById('rateModal').classList.add('active');
+        registrarClique(rateTargetBiz, 'avaliar', 'modal');
+    }
+    function fecharModalRate() { document.getElementById('rateModal').classList.remove('active'); }
+
+    function setRatingValue(val) {
+        selectedRating = val;
+        document.querySelectorAll('#starPicker button').forEach(btn => {
+            btn.classList.toggle('active', Number(btn.dataset.val) <= val);
+        });
+    }
+
+    async function enviarAvaliacaoSupabase() {
+        const errEl = document.getElementById('rateError');
+        const fbEl = document.getElementById('rateFeedback');
+        errEl.textContent = '';
+        fbEl.style.display = 'none';
+
+        if (!rateTargetBiz?.id) return;
+        const nome = document.getElementById('rateNomeInput').value.trim() || 'Anônimo';
+        const comentario = document.getElementById('rateComentarioInput').value.trim();
+
+        const btn = document.getElementById('btnSubmitReview');
+        btn.disabled = true;
+
+        const { error } = await sb.from('avaliacoes').insert({
+            negocio_id: Number(rateTargetBiz.id),
+            nome_avaliador: nome,
+            nota: selectedRating,
+            comentario: comentario || null,
+            status: 'pendente'
+        });
+
+        btn.disabled = false;
+        if (error) {
+            errEl.textContent = 'Não foi possível enviar sua avaliação.';
+            return;
+        }
+        fbEl.textContent = 'Enviado! Sua avaliação ficará visível após aprovação do admin.';
+        fbEl.style.display = 'block';
+        setTimeout(() => fecharModalRate(), 1500);
+    }
+
+    // --- MODAIS DE AVALIAÇÕES PÚBLICAS ---
+    function abrirModalReviews(bizId, nomeEmpresa) {
+        document.getElementById('modalBusinessName').textContent = `Avaliações de ${nomeEmpresa}`;
+        const listEl = document.getElementById('modalReviewsList');
+        const list = approvedReviews.filter(r => String(r.negocio_id) === String(bizId));
+        if (!list.length) {
+            listEl.innerHTML = '<div style="text-align:center;color:var(--text-light);padding:20px;">Nenhuma avaliação aprovada ainda.</div>';
+        } else {
+            listEl.innerHTML = list.map(r => `
+                <div class="review-item">
+                    <div class="review-header">
+                        <strong>${escapeHtml(r.nome_avaliador)}</strong>
+                        <span class="review-stars">${'★'.repeat(r.nota)} (${Number(r.nota).toFixed(1)})</span>
+                        <span class="review-date">${new Date(r.created_at).toLocaleDateString('pt-BR')}</span>
+                    </div>
+                    <div class="review-comment">"${escapeHtml(r.comentario || 'Sem comentário.')}"</div>
+                </div>
+            `).join('');
+        }
+        document.getElementById('reviewsModal').classList.add('active');
+    }
+    function fecharModalReviews() { document.getElementById('reviewsModal').classList.remove('active'); }
+
+    // --- ADMIN SUPABASE AUTH ---
+    function abrirModalAdmin() { document.getElementById('adminModal').classList.add('active'); }
+    function fecharModalAdmin() { document.getElementById('adminModal').classList.remove('active'); }
+
+    function showAdminPanel() {
+        document.getElementById('adminAuthBox').style.display = 'none';
+        document.getElementById('adminPanelBox').style.display = 'flex';
+    }
+
+    async function autenticarAdminSupabase() {
+        const email = document.getElementById('adminEmailInput').value.trim();
+        const password = document.getElementById('adminPasswordInput').value;
+        const errEl = document.getElementById('adminAuthError');
+        errEl.textContent = '';
+
+        const { error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) {
+            errEl.textContent = 'E-mail ou senha inválidos.';
+            return;
+        }
+        showAdminPanel();
+        await carregarDadosAdmin();
+    }
+
+    async function sairAdminSupabase() {
+        await sb.auth.signOut();
+        document.getElementById('adminPanelBox').style.display = 'none';
+        document.getElementById('adminAuthBox').style.display = 'flex';
+    }
+
+    function switchAdminTab(tab) {
+        document.getElementById('tabClicksBtn').classList.toggle('active', tab === 'clicks');
+        document.getElementById('tabReviewsBtn').classList.toggle('active', tab === 'reviews');
+        document.getElementById('adminClicksTab').style.display = tab === 'clicks' ? 'flex' : 'none';
+        document.getElementById('adminReviewsTab').style.display = tab === 'reviews' ? 'flex' : 'none';
+    }
+
+    async function carregarDadosAdmin() {
+        await Promise.all([carregarCliquesAdmin(), carregarAvaliacoesPendentes()]);
+    }
+
+    async function carregarCliquesAdmin() {
+        const { data, error } = await sb
+            .from('cliques')
+            .select('negocio_id, empresa, botao, origem, created_at')
+            .order('created_at', { ascending: false })
+            .limit(5000);
+        if (error) return;
+        adminClicksData = (data || []).map(r => ({
+            timestamp: r.created_at,
+            negId: r.negocio_id,
+            empresa: r.empresa,
+            botao: r.botao,
+            origem: r.origem
+        }));
+        preencherFiltroEmpresasRaioX();
+        renderizarRelatorioRaioX();
+    }
+
+    async function carregarAvaliacoesPendentes() {
+        const { data, error } = await sb
+            .from('avaliacoes')
+            .select('id, negocio_id, nome_avaliador, nota, comentario, created_at, negocios(nome)')
+            .eq('status', 'pendente')
+            .order('created_at', { ascending: false });
+        if (error) return;
+        pendingReviews = data || [];
+        document.getElementById('pendingReviewsCount').textContent = pendingReviews.length;
+
+        const el = document.getElementById('pendingReviewsList');
+        if (!pendingReviews.length) {
+            el.innerHTML = '<div style="text-align:center;color:var(--text-light);padding:16px;">Nenhuma avaliação pendente.</div>';
+            return;
+        }
+        el.innerHTML = pendingReviews.map(r => `
+            <div class="review-item">
+                <div class="review-header">
+                    <div>
+                        <strong>${escapeHtml(r.negocios?.nome || 'Empresa')}</strong>
+                        <span style="font-size:0.75rem;color:var(--text-light);"> • por ${escapeHtml(r.nome_avaliador)}</span>
+                    </div>
+                    <span class="review-stars">${'★'.repeat(r.nota)} (${r.nota}/5)</span>
+                </div>
+                <div class="review-comment">${escapeHtml(r.comentario || 'Sem comentário.')}</div>
+                <div style="display:flex;gap:8px;justify-content:flex-end;">
+                    <button type="button" class="btn-admin-whatsapp" onclick="moderarAvaliacao(${r.id}, 'aprovada')">
+                        <i class="fa-solid fa-check"></i> Aprovar
+                    </button>
+                    <button type="button" class="btn-admin-danger" onclick="moderarAvaliacao(${r.id}, 'rejeitada')">
+                        <i class="fa-solid fa-xmark"></i> Rejeitar
+                    </button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    async function moderarAvaliacao(id, novoStatus) {
+        const { error } = await sb.rpc('moderar_avaliacao', { p_id: id, p_status: novoStatus });
+        if (error) {
+            showAdminFeedback('Erro ao atualizar avaliação.');
+            return;
+        }
+        showAdminFeedback(novoStatus === 'aprovada' ? 'Avaliação aprovada e publicada!' : 'Avaliação rejeitada.');
+        await Promise.all([carregarAvaliacoesPendentes(), fetchBusinesses(), fetchApprovedReviews()]);
+    }
+
+    function preencherFiltroEmpresasRaioX() {
+        const select = document.getElementById('filtroEmpresa');
+        const atual = select.value;
+        const empresas = [...new Set(adminClicksData.map(i => i.empresa).filter(Boolean))].sort((a,b) => a.localeCompare(b));
+        select.innerHTML = '<option value="todas">Todas as empresas</option>';
+        empresas.forEach(emp => {
+            const opt = document.createElement('option');
+            opt.value = emp; opt.textContent = emp;
+            select.appendChild(opt);
+        });
+        if (empresas.includes(atual)) select.value = atual;
+    }
+
+    function renderizarRelatorioRaioX() {
+        const empFiltro = document.getElementById('filtroEmpresa').value;
+        const btnFiltro = document.getElementById('filtroBotao').value;
+        const periodoSelect = document.getElementById('filtroPeriodo');
+        const periodoFiltro = periodoSelect.value;
+        const periodoTexto = periodoSelect.options[periodoSelect.selectedIndex].text;
+
+        const agora = new Date();
+        let limite = null;
+        if (periodoFiltro === '1') limite = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate());
+        else if (periodoFiltro !== 'tudo') limite = new Date(agora.getTime() - Number(periodoFiltro) * 86400000);
+
+        const filtrados = adminClicksData.filter(item => {
+            const dt = new Date(item.timestamp);
+            return (!limite || dt >= limite)
+                && (empFiltro === 'todas' || item.empresa === empFiltro)
+                && (btnFiltro === 'todos' || item.botao === btnFiltro);
+        });
+
+        const mapa = new Map();
+        filtrados.forEach(i => {
+            const k = `${i.empresa || 'Sem nome'}|||${i.botao}`;
+            mapa.set(k, (mapa.get(k) || 0) + 1);
+        });
+
+        const linhas = Array.from(mapa.entries()).map(([k, total]) => {
+            const [empresa, botao] = k.split('|||');
+            const meta = BUTTON_META[botao] || { label: botao, short: botao, icon: 'fa-solid fa-mouse-pointer', color: '#0f2942' };
+            return { empresa, botao, meta, total, linhaSimples: `${empresa} - ${total} ${formatClickWord(total)} - botão ${meta.short}` };
+        }).sort((a,b) => b.total - a.total);
+
+        const totalCliques = filtrados.length;
+        simpleReportText = linhas.map(l => l.linhaSimples).join('\n');
+        ownerReportText = [
+            `📊 *Raio-X — Virando a Rua (${REGION_NAME})*`,
+            `🏢 *Empresa:* ${empFiltro === 'todas' ? 'Visão Geral' : empFiltro}`,
+            `🗓️ *Período:* ${periodoTexto}`,
+            `👆 *Total:* *${totalCliques} ${formatClickWord(totalCliques)}*`,
+            ...linhas.map(l => `• *${l.meta.label}:* ${l.total} ${formatClickWord(l.total)}`)
+        ].join('\n');
+
+        document.getElementById('adminTotalClicks').textContent = totalCliques;
+        document.getElementById('adminPeriodLabel').textContent = periodoTexto;
+        document.getElementById('adminTopButton').textContent = linhas[0]?.meta.label || '—';
+        document.getElementById('adminTopButtonSub').textContent = linhas[0] ? `${linhas[0].total} ${formatClickWord(linhas[0].total)}` : 'Sem dados';
+
+        const maxTotal = Math.max(...linhas.map(l => l.total), 1);
+        document.getElementById('listaMetricasVisual').innerHTML = linhas.length ? linhas.map(l => `
+            <div class="admin-metric-card">
+                <div class="admin-metric-top">
+                    <div class="admin-metric-title"><i class="${l.meta.icon}" style="color:${l.meta.color};"></i><span>${empFiltro === 'todas' ? `<strong>${escapeHtml(l.empresa)}</strong> • ` : ''}Botão ${escapeHtml(l.meta.label)}</span></div>
+                    <span class="admin-metric-badge">${l.total} ${formatClickWord(l.total)}</span>
+                </div>
+                <div class="admin-progress-track"><div class="admin-progress-fill" style="width:${Math.max(8, Math.round((l.total/maxTotal)*100))}%;background:${l.meta.color};"></div></div>
+            </div>
+        `).join('') : '<div class="status-message">Nenhum clique no filtro.</div>';
+
+        const previewBox = document.getElementById('ownerPreviewBox');
+        previewBox.style.display = linhas.length ? 'flex' : 'none';
+        document.getElementById('ownerPreviewText').textContent = ownerReportText;
+    }
+
+    function copiarTextoSeguro(texto, msg) {
+        if (!texto) return;
+        navigator.clipboard?.writeText(texto).then(() => showAdminFeedback(msg));
+    }
+    function showAdminFeedback(msg) {
+        const el = document.getElementById('adminFeedback');
+        el.textContent = msg; el.style.display = 'block';
+        setTimeout(() => el.style.display = 'none', 3000);
+    }
+
+    // --- CATÁLOGO ---
+    function setScopeFilter(mode) {
+        scopeMode = mode;
+        document.getElementById('optAll').classList.toggle('active-all', mode === 'all');
+        document.getElementById('optBuilding').classList.toggle('active-building', mode === 'building');
+        renderBusinesses();
+    }
+    function populateFilters() {
+        const select = document.getElementById('categoryFilter');
+        const atual = select.value;
+        select.innerHTML = '<option value="todos">Todos os ramos/categorias</option>';
+        [...new Set(businesses.map(b => b.Categoria).filter(Boolean))].sort().forEach(cat => {
+            const opt = document.createElement('option');
+            opt.value = cat; opt.textContent = cat;
+            select.appendChild(opt);
+        });
+        select.value = atual;
+        select.onchange = renderBusinesses;
+        document.getElementById('searchInput').oninput = renderBusinesses;
+    }
+    function renderRatingHtml(rating, count, bizId, businessName) {
+        const pct = Math.min(Math.max(((Number(rating) || 0) / 5) * 100, 0), 100);
+        const stars = '<i class="fa-solid fa-star"></i>'.repeat(5);
+        return `
+            <div class="rating-container">
+                <div class="stars"><div class="stars-empty">${stars}</div><div class="stars-fill" style="width:${pct}%">${stars}</div></div>
+                <span class="rating-score">${Number(rating || 0).toFixed(1)}</span>
+                <button type="button" class="rating-count-btn" onclick="abrirModalReviews(${bizId}, '${escapeJsSingleQuote(businessName)}')">(${count || 0})</button>
+            </div>
+        `;
+    }
+    function buildCardButtonsHtml(biz, origem) {
+        const phone = String(biz.Telefone || '').replace(/\D/g, '');
+        const insta = formatInstagramUrl(biz.Instagram);
+        const site = formatWebsiteUrl(biz.Site);
+        const share = getShareWhatsappUrl(biz);
+        const safeName = escapeJsSingleQuote(biz.Nome);
+        const social = [
+            phone ? `<a href="https://wa.me/${phone}" target="_blank" rel="noopener noreferrer" class="btn btn-contact" onclick="handleCardClickById(${biz.id},'${safeName}','whatsapp','${origem}')">Whats</a>` : '',
+            insta ? `<a href="${escapeHtml(insta)}" target="_blank" rel="noopener noreferrer" class="btn btn-insta" onclick="handleCardClickById(${biz.id},'${safeName}','insta','${origem}')">Insta</a>` : '',
+            site ? `<a href="${escapeHtml(site)}" target="_blank" rel="noopener noreferrer" class="btn btn-site" onclick="handleCardClickById(${biz.id},'${safeName}','site','${origem}')">Site</a>` : ''
+        ].join('');
+        return `
+            ${social ? `<div class="social-actions">${social}</div>` : ''}
+            <div class="btn-row-secondary">
+                <a href="${escapeHtml(share)}" target="_blank" rel="noopener noreferrer" class="btn btn-share" onclick="handleCardClickById(${biz.id},'${safeName}','indicar','${origem}')">📲 Indicar</a>
+                <button type="button" class="btn btn-rate" onclick="abrirModalRate(${biz.id}, '${safeName}')">⭐ Avaliar</button>
+            </div>
+        `;
+    }
+    function renderFeaturedCard() {
+        const container = document.getElementById('featuredContainer');
+        if (!randomFeaturedBusiness) { container.style.display = 'none'; return; }
+        const biz = randomFeaturedBusiness;
+        document.getElementById('featuredContent').innerHTML = `
+            ${biz.Imagem ? `<img class="featured-img" src="${escapeHtml(biz.Imagem)}" alt="${escapeHtml(biz.Nome)}">` : ''}
+            <div class="featured-details">
+                <div>
+                    <div class="card-header-tags">
+                        <span class="card-category">${escapeHtml(biz.Categoria || 'Geral')}</span>
+                        ${isAssociateLocal(biz.Local) ? '<span class="tag-building">ASSOCIADO</span>' : ''}
+                    </div>
+                    <div class="card-title">${escapeHtml(biz.Nome)}</div>
+                    ${renderRatingHtml(biz.MediaAvaliacoes, biz.TotalAvaliacoes, biz.id, biz.Nome)}
+                    <div class="card-description">${escapeHtml(biz.Descricao || 'Sem descrição.')}</div>
+                    <div class="card-info"><p>📍 ${escapeHtml(biz.Endereco || 'Não informado')}</p><p>📞 ${escapeHtml(formatPhone(biz.Telefone))}</p></div>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px;">${buildCardButtonsHtml(biz, 'destaque')}</div>
+            </div>
+        `;
+        container.style.display = 'block';
+    }
+    function renderBusinesses() {
+        renderFeaturedCard();
+        const cat = document.getElementById('categoryFilter').value;
+        const term = document.getElementById('searchInput').value.toLowerCase().trim();
+        const list = businesses
+            .filter(b => (cat === 'todos' || b.Categoria === cat)
+                && (scopeMode !== 'building' || isAssociateLocal(b.Local))
+                && (!term || [b.Nome, b.Descricao, b.PalavrasChave].some(x => String(x || '').toLowerCase().includes(term))))
+            .sort((a,b) => a.Nome.localeCompare(b.Nome));
+
+        const container = document.getElementById('businessList');
+        if (!list.length) { container.innerHTML = '<div class="status-message">Nenhum negócio encontrado.</div>'; return; }
+        container.innerHTML = list.map(biz => `
+            <div class="card">
+                ${biz.Imagem ? `<img class="card-img" src="${escapeHtml(biz.Imagem)}" alt="${escapeHtml(biz.Nome)}" loading="lazy">` : '<div class="card-img"></div>'}
+                <div class="card-content">
+                    <div class="card-header-tags">
+                        <span class="card-category">${escapeHtml(biz.Categoria || 'Geral')}</span>
+                        ${isAssociateLocal(biz.Local) ? '<span class="tag-building">ASSOCIADO</span>' : ''}
+                    </div>
+                    <div class="card-title">${escapeHtml(biz.Nome)}</div>
+                    ${renderRatingHtml(biz.MediaAvaliacoes, biz.TotalAvaliacoes, biz.id, biz.Nome)}
+                    <div class="card-description">${escapeHtml(biz.Descricao || 'Sem descrição.')}</div>
+                    <div class="card-info"><p>📍 ${escapeHtml(biz.Endereco || 'Não informado')}</p><p>📞 ${escapeHtml(formatPhone(biz.Telefone))}</p></div>
+                </div>
+                <div class="card-actions">${buildCardButtonsHtml(biz, 'catalogo')}</div>
+            </div>
+        `).join('');
+    }
+
+    // --- INSTALAÇÃO & PIX ---
+    function abrirModalInstalacao() { document.getElementById('installModal').classList.add('active'); }
+    function fecharModalInstalacao() { document.getElementById('installModal').classList.remove('active'); }
+    function abrirModalDoacao() { document.getElementById('donateModal').classList.add('active'); }
+    function fecharModalDoacao() { document.getElementById('donateModal').classList.remove('active'); }
+
+    function mascaraMoeda(input) {
+        const digits = input.value.replace(/\D/g, '');
+        if (!digits || digits === '00') { input.value = 'Digite um valor...'; return; }
+        const num = (parseInt(digits, 10) / 100).toFixed(2).replace('.', ',').replace(/(\d)(?=(\d{3})+(?!\d))/g, '$1.');
+        input.value = 'R$ ' + num;
+    }
+    function gerarPayloadPix(chave, nome, cidade, valor, txid = '***') {
+        const f = (id, v) => `${id}${String(v.length).padStart(2,'0')}${v}`;
+        const acc = f('26', f('00','br.gov.bcb.pix') + f('01', chave));
+        let p = `000201${acc}${f('52','0000')}${f('53','986')}${f('54',Number(valor).toFixed(2))}${f('58','BR')}${f('59',nome.substring(0,25))}${f('60',cidade.substring(0,15))}${f('62',f('05',txid))}6304`;
+        let crc = 0xFFFF;
+        for (let i = 0; i < p.length; i++) {
+            crc ^= p.charCodeAt(i) << 8;
+            for (let j = 0; j < 8; j++) crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) : (crc << 1);
+        }
+        return p + (crc & 0xFFFF).toString(16).toUpperCase().padStart(4, '0');
+    }
+    function gerarECopiarPixDoacao() {
+        const raw = document.getElementById('inputValorDoacao').value.replace(/\D/g, '');
+        const valor = parseFloat(raw) / 100;
+        if (!valor || valor <= 0) return alert('Informe um valor válido.');
+        copiarTextoSeguro(gerarPayloadPix(CHAVE_PIX_RECEPTOR, NOME_RECEPTOR, CIDADE_RECEPTOR, valor), '');
+        const msg = document.getElementById('msgSucessoPix');
+        msg.style.display = 'block';
+        setTimeout(() => msg.style.display = 'none', 5000);
+    }
+
+    window.onload = init;
+</script>
+</body>
+</html>
